@@ -1,0 +1,132 @@
+# ResearchCrew default configuration.
+# Override any of these from the CLI (`--config path/to/config.yaml`) or
+# with environment variables (see .env.example).
+
+# LLM provider: "deepseek" or "openai". Env var LLM_PROVIDER wins.
+# This is the fallback default for any agent role without its own entry
+# in `agents:` below.
+provider: deepseek
+
+# Model name. Leave empty to use the provider default
+# (deepseek-chat for DeepSeek, gpt-4o-mini for OpenAI).
+# Env var LLM_MODEL wins.
+model: ""
+
+# Sampling temperature for agent LLM calls (0.0 = deterministic).
+temperature: 0.0
+
+# How many times the Critic may send the draft back to the Writer.
+max_revisions: 2
+
+# Per-role models: each agent can run on a different provider/model.
+# Cheap models suit high-volume roles (researcher); stronger models suit
+# writing and review. A role entry may omit `model` (provider default is
+# used) or be omitted entirely (falls back to the top-level provider/model).
+agents:
+  planner:
+    provider: deepseek
+    model: deepseek-chat
+  researcher:
+    provider: deepseek
+    model: deepseek-chat
+  writer:
+    provider: deepseek
+    model: deepseek-chat
+  critic:
+    provider: deepseek
+    model: deepseek-chat
+
+# Custom OpenAI-compatible providers: any third-party API that speaks the
+# OpenAI chat-completions protocol can be used like a built-in provider.
+# Each entry names its base URL and the env var holding its API key — the
+# key itself lives in `.env`, never in this file. Once defined here, the
+# provider name can be used anywhere a provider is named: `agents:`,
+# `models:`, `fallback:`, and `escalation:`. Example: a relay that
+# forwards to many models (DeepSeek, Qwen, GLM, Kimi, ...) through one
+# key and one endpoint.
+custom_providers:
+  baifan:
+    base_url: https://baifanapi.awstme.top/v1
+    api_key_env: BAIFAN_API_KEY
+
+# Model pool for capability-based routing: the Planner tags each sub-task
+# with a difficulty (easy / medium / hard) and the capabilities it needs,
+# and the Router picks the best model from this pool for each sub-task —
+# cheap models for easy fact lookups, strong models for hard reasoning.
+# - cost: 1 = cheap, 2 = medium, 3 = expensive. Easy tasks prefer cheap
+#   models; hard tasks prefer strong (expensive) ones; medium tasks do
+#   not care about cost.
+# - best_for: capability tags this model is good at. The fixed taxonomy
+#   is: fact_lookup (simple fact retrieval), general (general question
+#   answering), analysis (reasoning and synthesis), deep_reasoning
+#   (complex multi-step reasoning), writing (high-quality prose),
+#   multilingual (non-English proficiency).
+# When no model in the pool fits a sub-task, it falls back to the
+# `agents.researcher` model. Omit this section to disable routing
+# (every sub-task uses the researcher's role model).
+models:
+  deepseek-chat:
+    provider: deepseek
+    model: deepseek-chat
+    cost: 1
+    best_for: [fact_lookup, general]
+  gpt-4o-mini:
+    provider: openai
+    model: gpt-4o-mini
+    cost: 1
+    best_for: [fact_lookup, general, multilingual]
+  gpt-4o:
+    provider: openai
+    model: gpt-4o
+    cost: 3
+    best_for: [deep_reasoning, analysis, writing]
+  # Models from the `baifan` relay (custom provider above). Only
+  # deepseek-v4.1-flash-eco has been verified to work for chat
+  # completions; the other two are listed by the relay as supporting the
+  # OpenAI endpoint, but have not been tried yet.
+  deepseek-v4.1-flash-eco:
+    provider: baifan
+    model: deepseek-v4.1-flash-eco
+    cost: 1
+    best_for: [fact_lookup, general]
+  deepseek-v4.1-flash:
+    provider: baifan
+    model: deepseek-v4.1-flash
+    cost: 2
+    best_for: [fact_lookup, general, analysis]
+  deepseek-v4-pro:
+    provider: baifan
+    model: deepseek-v4-pro
+    cost: 3
+    best_for: [deep_reasoning, analysis, writing]
+
+# Fallback model ("handoff"): when an LLM call fails with a rate-limit or
+# context-length error, the same prompt is re-issued once to this model
+# instead of failing the run. Only used when its API key is set; if the
+# fallback is not configured (or its key is missing), the original error
+# is raised.
+fallback:
+  provider: openai
+  model: gpt-4o-mini
+
+# Escalation model: a stronger model an agent can hand a step off to when
+# it judges its own work needs it. The Researcher asks for a stronger
+# model when the evidence for a sub-task is thin, contradictory, or too
+# complex; the Critic can ask for the next revision to be written by a
+# stronger model. Each step escalates at most once per run, and the
+# escalation calls show up in the end-of-run summary table. Omit this
+# section (or leave provider/model empty) to disable escalation entirely
+# — no extra LLM calls are made. Requires its own API key; a run that
+# tries to escalate without the key fails with a clear error.
+escalation:
+  provider: openai
+  model: gpt-4o-mini
+
+# Web search settings.
+search:
+  # Results fetched per sub-task.
+  max_results: 5
+  # How many of the top results to fetch in full (0 = snippets only).
+  fetch_top_n: 3
+  # Max characters kept from each fetched page.
+  fetch_max_chars: 4000
