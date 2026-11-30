@@ -40,6 +40,12 @@ errors; and agents that can ask for a stronger model when they need one.
 
 ## Example run
 
+The transcript and usage table below are illustrative: they show the CLI
+shape, but the timings and token counts are not measured results. See the
+[checked-in eco-mode run](examples/real-run-2026-11-30-eco.md) for a real
+report; its evidence limitations are preserved rather than filled with
+invented claims.
+
 ```text
 $ python -m researchcrew.main "What is the current state of multi-agent LLM systems?" -o report.md
 Run ID: 20261130-162411-a3f9
@@ -138,7 +144,7 @@ revise loop.
 ### 1. Install
 
 ```bash
-git clone https://github.com/<your-account>/research-crew.git
+git clone https://github.com/hx2167564036-hash/research-crew.git
 cd research-crew
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
@@ -352,7 +358,7 @@ research-crew/
 ```bash
 pip install -e ".[dev]"
 ruff check src tests
-pytest -q
+pytest tests/ -q
 ```
 
 ## Roadmap

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "researchcrew"
-version = "0.1.0"
+version = "0.2.0"
 description = "A multi-agent research assistant: Planner, Researcher, Writer and Critic agents collaborate to turn a question into a sourced Markdown report."
 readme = "README.md"
 license = "MIT"
@@ -43,6 +43,9 @@ researchcrew = "researchcrew.main:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/researchcrew"]
+
+[tool.hatch.build.targets.sdist]
+exclude = ["/.superpowers"]
 
 [tool.ruff]
 line-length = 100

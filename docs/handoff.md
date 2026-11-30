@@ -19,20 +19,20 @@
 |---|---|
 | 作者 | Hux Chen |
 | License | MIT |
-| 本地路径 | `/home/hatch/workspace/projects/research-crew/` |
+| 本地路径 | 仓库根目录（当前正式克隆：`/Users/doupi/Work/research-crew`） |
 | GitHub（公开） | https://github.com/hx2167564036-hash/research-crew |
 | 语言/栈 | Python 3.11+（venv 实际是 3.12.3），LangGraph + LangChain，src layout |
-| 虚拟环境 | `…/research-crew/.venv`（已装好依赖） |
+| 虚拟环境 | 在仓库根目录按 README 创建 `.venv`，不要假定已经存在或装好依赖 |
 | 依赖 | langgraph 1.2.24、langchain-openai、pydantic、pytest 9.2.0、ruff、langgraph-checkpoint-sqlite 3.1.3 |
 
 ---
 
 ## 3. 当前状态（2026-11-30 晚）
 
-- **v0.2 已完成**：设计文档 `docs/design-1k-stars.md` 里的 v0.2 清单全部打勾，**70 个测试全部通过，ruff clean**。
-- **已上 GitHub**：公开仓库，**27/28 个文件**已推送。唯一缺失的是 `.github/workflows/ci.yml`（见 §7 限制）。
+- **v0.2 已完成**：设计文档 `docs/design-1k-stars.md` 里的 v0.2 清单全部打勾；本轮发布收尾后为 **71 个测试全部通过，ruff clean**。
+- **已上 GitHub**：公开仓库的 `main` 当前仍无 CI；发布收尾分支 `codex/v02-release-polish` 已包含 `.github/workflows/ci.yml`，合入 `main` 后才会成为主分支工作流（见 §7）。
 - **首次真实运行已完成**：2026-11-30，用 baifan 中转站的 `deepseek-v4.1-flash-eco`，eco 模式，约 6 分钟、11,503 tokens，报告在 `examples/real-run-2026-11-30-eco.md`。中途 Writer 曾因中转站断连失败，用 `--resume d34c35863a82` 断点续跑后完成。
-- **本地 git**：已初始化并提交（main 分支，commit `182129a`）。注意：本地 commit SHA 与 GitHub 上的提交 SHA 不同（GitHub 那边是逐个文件传上去的），不要直接 `git push`，见 §7。
+- **本地 git**：正式本地克隆位于 `/Users/doupi/Work/research-crew`；核对时 `main` 与 `origin/main` 同为 `251c08c`。本轮改动位于独立 worktree，仍须按 §7 单独确认 commit 与 push。
 
 ---
 
@@ -56,17 +56,20 @@
 ## 5. 怎么运行与测试
 
 ```bash
-cd /home/hatch/workspace/projects/research-crew
+cd /path/to/research-crew
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
 
 # 跑一次（问题用英文效果较好；报告输出到 stdout，用 -o 存文件）
-.venv/bin/python -m researchcrew.main "What is the current state of multi-agent LLM systems?" --mode eco -o /tmp/report.md
+python -m researchcrew.main "What is the current state of multi-agent LLM systems?" --mode eco -o /tmp/report.md
 
 # 断点续跑（run-id 会在启动时打印）
-.venv/bin/python -m researchcrew.main --resume <run-id>
+python -m researchcrew.main --resume <run-id>
 
 # 测试 + lint（改代码后必跑）
-.venv/bin/python -m pytest tests/ -q
-.venv/bin/python -m ruff check src tests
+python -m pytest tests/ -q
+python -m ruff check src tests
 ```
 
 - **交互形式：CLI 一次性**（一条命令 + 一个问题，打印进度，输出 Markdown 报告）。没有聊天式交互，没有 Web UI。Web Dashboard 是 v0.3 的事。
@@ -80,17 +83,15 @@ cd /home/hatch/workspace/projects/research-crew
 1. **DuckDuckGo 搜索不稳定**：首次真实运行里，3 个子任务只有 1 个搜到证据（1 条 arXiv 摘要 2508.10146），另 2 个搜不到。报告如实写了证据不足，没有编造。后续复查：同样 3 个查询，2 个返回 5 条、1 个返回 0 条。接 Tavily key 大概率能解决覆盖问题。
 2. **baifan 中转站慢**：单次调用经常几十秒；且只验证过 `deepseek-v4.1-flash-eco` 能正常对话。
 3. **Planner/Critic 的 tokens 显示 n/a**：结构化输出返回的是解析后的 pydantic 对象，不带 usage metadata。这是已知行为，不是 bug。
-4. **README 里的示例运行数据是示意性的**：README 的示例输出表格（token/耗时数字）是按 mock 运行格式写的**示意数字**，不是真实运行结果。等有了新的真实运行，要用真实输出替换。
-5. **README 示例里 `git clone` 的 URL 占位符** `<your-account>` 要换成真实地址：`https://github.com/hx2167564036-hash/research-crew.git`。
+4. **README 里的示例运行数据是示意性的**：README 已明确标注示例输出表格（token/耗时数字）是按 mock 运行格式写的**示意数字**，不是真实运行结果，并链接了首次真实运行报告。等新的真实运行覆盖更完整后，再用真实输出替换示意数字。
 
 ---
 
 ## 7. 推送与权限限制（重要，别绕过）
 
-- **GitHub App 不能新建仓库**（create_repository 返回 403）。仓库已由用户手动建好，不用再建。
-- **批量推送接口 `push_files`（git/trees）被 403 拒**。这是该 App/token 的限制，不要反复重试。改用 **逐个文件** 的 Contents 接口（`create_or_update_file`）传文件，这是已验证可行的路。
-- **`.github/workflows/*` 传不上去**（403，App 没有 workflow scope）。所以 GitHub 上的仓库目前**没有 CI**。这就是 `ci.yml` 缺失的原因。补 CI 要么等权限解决，要么让用户从他自己的 Mac 上 push，或在 GitHub 网页上手动建这个文件。**不要**试图用别的凭证绕过。
-- **本地 git 与 GitHub 历史 SHA 不同**（GitHub 是逐个文件传的）。不要在本地直接 `git push`，会冲突。以后改代码要同步到 GitHub 时，用 Contents 接口逐个传改动的文件；或者等用户决定统一用哪边作为主。
+- **历史限制**：此前 GitHub App 的 `create_repository`、批量 `push_files` 和 `.github/workflows/*` 写入均因权限不足返回 403；不要反复重试这些 App 接口，也不要绕过凭据权限。
+- **当前 Git 状态**：正式本地克隆的 `main` 已与 `origin/main` 对齐，不再存在旧交接所述的 SHA 分叉。后续可走普通 Git 流程，但 commit、push、开/合 PR 仍需用户逐项明确授权，操作前必须先 fetch 并复核 remote、branch 和 diff。
+- **CI 状态**：工作流已在发布收尾分支 `codex/v02-release-polish` 中补齐；是否已推送以及是否合入 `main`，以 GitHub 分支与 PR 状态为准。不要使用缺少 workflow scope 的旧 App 接口。
 - **`.env`、`runs/`、`.venv`、`__pycache__` 都在 `.gitignore` 里**，绝不要提交。真实 key 只进 `.env`，绝不进任何文件、git 记录或聊天记录。
 
 ---
@@ -101,7 +102,7 @@ cd /home/hatch/workspace/projects/research-crew
 
 ### P0（先做，收尾性质）
 1. **真实重跑一次，验证 §4 第 9 条的两个修复**（连接重试、搜索重试）。用 baifan 的 `deepseek-v4.1-flash-eco` + eco 模式跑一遍；需要 key——key 在用户手里，**不要让用户把 key 贴到聊天里**，让他自己写进项目 `.env`（`BAIFAN_API_KEY=...`），或由他提供一个临时的调用方式。跑完后把报告存到 `examples/`，并更新 README 的示例输出为真实数据（去掉“示意”标注）。
-2. **补 CI**：`ci.yml` 已在本地（`.github/workflows/ci.yml`），内容是跑 pytest + ruff。受 §7 限制传不上去，先留着，等权限或用户从 Mac 推。不要改 CI 内容去迁就推送限制。
+2. **补 CI**：`ci.yml` 已在 `codex/v02-release-polish`（`.github/workflows/ci.yml`），覆盖 Python 3.11/3.12、pytest 与 Ruff；待合入 `main` 后观察首次 GitHub Actions 结果。
 
 ### P1（v0.3 核心）
 3. **Web Dashboard**：能提交问题、看实时进度、浏览历史报告。保持 CLI 可用，Dashboard 是新增入口，不是替换。
@@ -112,7 +113,7 @@ cd /home/hatch/workspace/projects/research-crew
 6. **插件系统 + 社区模板**：允许自定义 agent 角色与流程模板，模板可分享。
 
 ### P3（v1.0）
-7. **稳定 API + 80% 测试覆盖率**：现在 70 个测试，覆盖率目标 80%。
+7. **稳定 API + 80% 测试覆盖率**：现在 71 个测试，覆盖率目标 80%。
 
 ---
 
@@ -149,8 +150,8 @@ src/researchcrew/
   router.py                        能力路由（纯函数，无 LLM 调用）
   modes.py                         eco / balanced / quality 三档预设
   main.py                          CLI 入口（--mode / --resume / -o）
-tests/                             9 个文件，70 个测试
-.github/workflows/ci.yml          CI（仅本地，GitHub 上缺失，见 §7）
+tests/                             10 个文件，71 个测试
+.github/workflows/ci.yml          CI（发布收尾分支已包含，是否合入 main 见 §7）
 runs/                              checkpoint SQLite（git-ignored，每次运行一个文件）
 ```
 
@@ -159,7 +160,7 @@ runs/                              checkpoint SQLite（git-ignored，每次运�
 ## 11. 交接检查清单（接手 agent 第一件事）
 
 - [ ] 读 `docs/design-1k-stars.md` 与本文件
-- [ ] 跑通测试：`.venv/bin/python -m pytest tests/ -q`（应为 70 passed）与 `ruff check`
-- [ ] 确认 GitHub 仓库状态：https://github.com/hx2167564036-hash/research-crew，核对 27 个文件在不在
+- [ ] 按 README 创建 `.venv` 并跑通测试：`python -m pytest tests/ -q`（应为 71 passed）与 `python -m ruff check src tests`
+- [ ] 确认本地 `origin/main` 对应预期提交，并核对 GitHub 上是否已有 `.github/workflows/ci.yml`
 - [ ] 明确下一阶段要做的条目（§8），先做 P0 再做 P1
 - [ ] 需要 key 才能跑真实运行时，找用户要 key 的**存放方式**（写进 `.env`），不要让 key 出现在聊天记录里
