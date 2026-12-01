@@ -319,3 +319,9 @@ def test_web_skeleton_overview_and_theme_switching(tmp_path):
     assert "monarch" in data["hierarchy"]
     assert "cabinet" in data["hierarchy"]
     assert "minister" in data["hierarchy"]
+
+    # First-run onboarding flag defaults to False and persists via /api/settings
+    st = client.get("/api/settings").json()
+    assert st["onboarded"] is False
+    upd = client.post("/api/settings", json={"onboarded": True}).json()
+    assert upd["onboarded"] is True

@@ -370,9 +370,65 @@
     .toast.err { border-color: #EF4444; }
     .toast.ok { border-color: #34D399; }
     @keyframes toast-in { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+    /* ---------- Startup Splash & Onboarding Tutorial ---------- */
+    .splash-screen {
+      position: fixed; inset: 0; z-index: 200;
+      background: var(--hero-bg); color: var(--hero-text);
+      display: grid; place-items: center; cursor: pointer;
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+    .splash-screen.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+    .splash-inner { text-align: center; padding: 24px; }
+    .splash-crest {
+      width: 82px; height: 82px; border-radius: 22px; margin: 0 auto 18px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+      display: grid; place-items: center;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), inset 0 0 0 1.5px rgba(255, 255, 255, 0.35);
+      animation: splashPop 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .splash-crest svg { width: 48px; height: 48px; fill: #fff; }
+    .splash-title {
+      margin: 0; font-size: 32px; font-weight: 800; letter-spacing: 0.08em;
+      font-family: var(--serif); animation: splashFade 0.7s 0.15s ease both;
+    }
+    .splash-sub {
+      margin: 10px 0 0; font-size: 14px; opacity: 0.88;
+      animation: splashFade 0.7s 0.28s ease both;
+    }
+    .splash-skip {
+      margin-top: 22px; font-size: 11px; opacity: 0.55; letter-spacing: 0.08em;
+      animation: splashFade 0.7s 0.4s ease both;
+    }
+    @keyframes splashPop {
+      from { opacity: 0; transform: scale(0.76) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes splashFade {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tut-dots { display: flex; gap: 6px; justify-content: center; margin: 14px 0; }
+    .tut-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--border); }
+    .tut-dot.active { width: 22px; background: var(--accent-secondary); }
+    .tut-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .tut-choice {
+      border: 1px solid var(--border); background: var(--bg-soft); color: var(--text);
+      padding: 8px 10px; border-radius: 9px; font-size: 12px; text-align: center; cursor: pointer;
+    }
+    .tut-choice.active { border-color: var(--accent-secondary); background: rgba(212, 168, 83, 0.14); font-weight: 700; }
   </style>
 </head>
 <body>
+  <div class="splash-screen" id="splash-screen" title="Click to skip">
+    <div class="splash-inner">
+      <div class="splash-crest">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 35V21l7 7 7-14 7 14 7-7v14Z"/><circle cx="10" cy="18" r="2.2"/><circle cx="24" cy="11" r="2.2"/><circle cx="38" cy="18" r="2.2"/><rect x="10" y="37" width="28" height="4" rx="2"/></svg>
+      </div>
+      <h1 class="splash-title">MonarchAgents</h1>
+      <p class="splash-sub" id="splash-tagline">You are the monarch, they are the agents.</p>
+      <div class="splash-skip">Click anywhere to enter</div>
+    </div>
+  </div>
   <div class="app">
     <aside class="sidebar">
       <div class="brand">
@@ -388,6 +444,7 @@
         <select id="theme-select"></select>
         <label id="language-label" style="margin-top:10px;"></label>
         <select id="language-select"></select>
+        <button class="btn-ghost btn-sm" id="open-tutorial-btn" style="width:100%; margin-top:10px;">? Tutorial</button>
       </div>
     </aside>
     <div class="main-area">
@@ -410,6 +467,9 @@
   </div>
   <div class="modal-bg" id="confirm-modal">
     <div class="modal" id="confirm-modal-body"></div>
+  </div>
+  <div class="modal-bg" id="tutorial-modal">
+    <div class="modal" id="tutorial-modal-body" style="max-width:600px;"></div>
   </div>
   <div id="toast-wrap"></div>
 
@@ -1210,6 +1270,11 @@
       document.getElementById("theme-label").textContent = term("theme_label");
       document.getElementById("language-label").textContent = term("language_label");
       document.getElementById("quick-edict-btn").textContent = "+ " + term("issue_edict");
+      const tutBtn = document.getElementById("open-tutorial-btn");
+      if (tutBtn) {
+        const lid = state.activeLocale?.id || "en";
+        tutBtn.textContent = lid === "zh" ? "? 新手教程" : lid === "ja" ? "? チュートリアル" : lid === "es" ? "? Tutorial" : "? Tutorial";
+      }
       document.getElementById("view-title").textContent = term(state.activeTab);
       const subMap = { tasks: "lifecycle", checklist: "checklist_hint" };
       document.getElementById("view-sub").textContent = subMap[state.activeTab] ? term(subMap[state.activeTab]) : "";
@@ -1239,6 +1304,138 @@
           try { await refreshAll(); render(); } catch { /* keep polling */ }
         }, 5000);
       }
+    }
+
+    function tutorialStrings() {
+      const lid = state.activeLocale?.id || "en";
+      const dict = {
+        zh: {
+          s0t: "欢迎来到 MonarchAgents — 先设语言与主题",
+          s0d: "选择你习惯的系统语言和界面隐喻主题，随时可在左下角更改。",
+          langLbl: "系统语言", themeLbl: "界面主题",
+          steps: [
+            { t: `1. ${term("overview")} & ${term("issue_edict")}`, d: `你只需要在总览页用一句话下达大概目标。${term("cabinet")}会先帮你理清需求，不会直接派活。` },
+            { t: `2. ${term("cabinet")} & ${term("checklist")}`, d: `${term("cabinet")}把需求拆成可核验的清单。只有你逐项确认后，任务才会派发；没有确认，一步都不动。` },
+            { t: `3. ${term("settings")} & ${term("appointments")}`, d: `在「${term("settings")}」接入本机 CLI（Claude Code / Codex / Gemini CLI）或 API 模型，再去「${term("appointments")}」为每个官位定职责范围与汇报对象。` },
+            { t: `4. ${term("memorial")} & 3 次打回定夺`, d: `${term("minister")}提交成果后由${term("cabinet")}先验收，不合格附理由打回；打回满 3 次自动呈请${term("monarch_address")}定夺（继续 / 改方案 / 接受）。` },
+            { t: `5. ${term("skills")} & MCP 工具扩展`, d: `在「${term("skills")}」贴入 GitHub 仓库地址即可安装开源 SKILL.md，也可连接标准 MCP Server 扩展能力。` },
+          ],
+          prev: "上一步", next: "下一步", startTut: "开始新手教程 →", finish: "完成并进入", skip: "跳过教程",
+        },
+        ja: {
+          s0t: "MonarchAgents へようこそ — 言語とテーマを設定",
+          s0d: "使用する言語とテーマを選択してください（左下でいつでも変更可能）。",
+          langLbl: "言語", themeLbl: "テーマ",
+          steps: [
+            { t: `1. ${term("overview")} & ${term("issue_edict")}`, d: `大まかな指示を出すだけで、${term("cabinet")}が要件を整理します。` },
+            { t: `2. ${term("checklist")}`, d: `確認リストを承認するまで作業は開始されません。` },
+            { t: `3. ${term("settings")} & ${term("appointments")}`, d: `CLI（Claude Code / Codex / Gemini CLI）や API を登録し、役職と責務を割り当てます。` },
+            { t: `4. ${term("memorial")} & 差し戻し判定`, d: `成果は先に${term("cabinet")}が検収し、3回差し戻しで最終判断を仰ぎます。` },
+            { t: `5. ${term("skills")} & MCP`, d: `GitHub から SKILL.md を導入し、MCP サーバーでツールを拡張できます。` },
+          ],
+          prev: "戻る", next: "次へ", startTut: "チュートリアル開始 →", finish: "完了して始める", skip: "スキップ",
+        },
+        es: {
+          s0t: "Bienvenido a MonarchAgents — Idioma y Tema",
+          s0d: "Elige tu idioma y tema preferidos (puedes cambiarlos cuando quieras).",
+          langLbl: "Idioma", themeLbl: "Tema",
+          steps: [
+            { t: `1. ${term("overview")} & ${term("issue_edict")}`, d: `Solo da una dirección general; ${term("cabinet")} aclarará los detalles.` },
+            { t: `2. ${term("checklist")}`, d: `Nada se despacha hasta que confirmes cada punto de la lista.` },
+            { t: `3. ${term("settings")} & ${term("appointments")}`, d: `Conecta agentes CLI o API y asigna cargos con alcance y reporte claros.` },
+            { t: `4. ${term("memorial")} & Escalamiento`, d: `Los entregables pasan primero por ${term("cabinet")}; tras 3 rechazos tú decides.` },
+            { t: `5. ${term("skills")} & MCP`, d: `Instala skills desde GitHub o conecta servidores MCP.` },
+          ],
+          prev: "Anterior", next: "Siguiente", startTut: "Iniciar Tutorial →", finish: "Finalizar", skip: "Omitir",
+        },
+      };
+      return dict[lid] || {
+        s0t: "Welcome to MonarchAgents — Language & Theme Setup",
+        s0d: "Choose your preferred language and cultural theme first (you can change them anytime in the sidebar).",
+        langLbl: "System Language", themeLbl: "Court Theme",
+        steps: [
+          { t: `1. ${term("overview")} & ${term("issue_edict")}`, d: `Give a rough goal in one sentence. ${term("cabinet")} clarifies requirements before anything is dispatched.` },
+          { t: `2. ${term("checklist")}`, d: `Review and confirm every checklist item. No work is dispatched without your explicit confirmation.` },
+          { t: `3. ${term("settings")} & ${term("appointments")}`, d: `Connect local CLIs (Claude Code, Codex, Gemini CLI) or API models in Settings, then appoint scoped positions in ${term("appointments")}.` },
+          { t: `4. ${term("memorial")} & Rejection Escalation`, d: `${term("cabinet")} vets every deliverable first and rejects substandard work with reasons. At 3 rejections, you decide: Continue, Adjust, or Accept.` },
+          { t: `5. ${term("skills")} & MCP Tools`, d: `Install open-source GitHub SKILL.md packages or connect stdio MCP servers to expand your agents' capabilities.` },
+        ],
+        prev: "Back", next: "Next", startTut: "Start Tutorial →", finish: "Finish & Enter", skip: "Skip",
+      };
+    }
+
+    function openTutorial(step = 0) {
+      const ts = tutorialStrings();
+      const total = ts.steps.length + 1; // step 0 = setup, 1..5 = tour
+      const dots = Array.from({ length: total }, (_, i) => `<span class="tut-dot ${i === step ? "active" : ""}"></span>`).join("");
+      let body = "";
+      if (step === 0) {
+        const langChips = state.locales.map((l) =>
+          `<div class="tut-choice ${l.id === state.activeLocale?.id ? "active" : ""}" data-tut-lang="${esc(l.id)}">${esc(l.native_name)}</div>`
+        ).join("");
+        const themeChips = state.themes.map((th) => {
+          const label = th.names?.[state.activeLocale?.id] || th.name;
+          return `<div class="tut-choice ${th.id === state.activeTheme?.id ? "active" : ""}" data-tut-theme="${esc(th.id)}">${esc(label)}</div>`;
+        }).join("");
+        body = `
+          <h2 style="margin-top:0;">${esc(ts.s0t)}</h2>
+          <p class="muted">${esc(ts.s0d)}</p>
+          <div class="field"><label>${esc(ts.langLbl)}</label><div class="tut-grid">${langChips}</div></div>
+          <div class="field"><label>${esc(ts.themeLbl)}</label><div class="tut-grid">${themeChips}</div></div>`;
+      } else {
+        const cur = ts.steps[step - 1];
+        body = `
+          <h2 style="margin-top:0;">${esc(cur.t)}</h2>
+          <div class="role-box" style="font-size:14px; line-height:1.7;">${esc(cur.d)}</div>`;
+      }
+      const actions = step === 0
+        ? `<button class="btn-ghost btn-sm" id="tut-skip">${esc(ts.skip)}</button>
+           <button class="btn-primary" id="tut-next">${esc(ts.startTut)}</button>`
+        : `<button class="btn-ghost btn-sm" id="tut-skip">${esc(ts.skip)}</button>
+           <div class="row">
+             <button class="btn-ghost" id="tut-prev">${esc(ts.prev)}</button>
+             <button class="btn-primary" id="tut-next">${step === total - 1 ? esc(ts.finish) : esc(ts.next)}</button>
+           </div>`;
+
+      openModal("tutorial-modal", `${body}<div class="tut-dots">${dots}</div><div class="row" style="justify-content:space-between;">${actions}</div>`);
+
+      document.querySelectorAll("[data-tut-lang]").forEach((el) => {
+        el.onclick = async () => {
+          const langSel = document.getElementById("language-select");
+          langSel.value = el.dataset.tutLang;
+          await langSel.onchange();
+          openTutorial(0);
+        };
+      });
+      document.querySelectorAll("[data-tut-theme]").forEach((el) => {
+        el.onclick = async () => {
+          const thSel = document.getElementById("theme-select");
+          thSel.value = el.dataset.tutTheme;
+          await thSel.onchange();
+          openTutorial(0);
+        };
+      });
+      const finishTutorial = async () => {
+        closeModal("tutorial-modal");
+        try {
+          state.settings = await api("/api/settings", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ onboarded: true }),
+          });
+        } catch { /* ignore */ }
+      };
+      document.getElementById("tut-skip").onclick = finishTutorial;
+      const prev = document.getElementById("tut-prev");
+      if (prev) prev.onclick = () => openTutorial(step - 1);
+      document.getElementById("tut-next").onclick = () => {
+        if (step < total - 1) openTutorial(step + 1);
+        else finishTutorial();
+      };
+    }
+
+    function hideSplash() {
+      const sp = document.getElementById("splash-screen");
+      if (sp) sp.classList.add("hide");
     }
 
     async function init() {
@@ -1288,8 +1485,18 @@
           render();
           setTimeout(() => document.getElementById("edict-input")?.focus(), 50);
         };
+        document.getElementById("open-tutorial-btn").onclick = () => openTutorial(0);
+        const splash = document.getElementById("splash-screen");
+        document.getElementById("splash-tagline").textContent = term("app_tagline");
+        if (splash) splash.onclick = () => hideSplash();
         await refreshAll();
         render();
+        setTimeout(() => {
+          hideSplash();
+          if (state.settings && state.settings.onboarded === false) {
+            openTutorial(0);
+          }
+        }, 1150);
       } catch (e) {
         document.getElementById("main-content").innerHTML = `<div class="card"><h3>MonarchAgents</h3><p class="muted">${esc(e.message)}</p></div>`;
       }

@@ -70,6 +70,7 @@ class SettingsUpdateRequest(BaseModel):
     rejection_threshold: int | None = None
     budget_limit: float | None = None
     clear_budget_limit: bool = False
+    onboarded: bool | None = None
 
 
 class SkillInstallRequest(BaseModel):
@@ -93,10 +94,12 @@ def _load_settings(settings_path: Path) -> dict[str, Any]:
             "language_id": DEFAULT_LANGUAGE,
             "rejection_threshold": DEFAULT_REJECTION_THRESHOLD,
             "budget_limit": DEFAULT_BUDGET_LIMIT,
+            "onboarded": False,
         }
     try:
         data = json.loads(settings_path.read_text(encoding="utf-8"))
         if isinstance(data, dict):
+            data.setdefault("onboarded", False)
             return data
     except (OSError, json.JSONDecodeError):
         pass
@@ -105,6 +108,7 @@ def _load_settings(settings_path: Path) -> dict[str, Any]:
         "language_id": DEFAULT_LANGUAGE,
         "rejection_threshold": DEFAULT_REJECTION_THRESHOLD,
         "budget_limit": DEFAULT_BUDGET_LIMIT,
+        "onboarded": False,
     }
 
 
@@ -169,6 +173,8 @@ def create_app(
             settings["budget_limit"] = None
         elif req.budget_limit is not None:
             settings["budget_limit"] = req.budget_limit
+        if req.onboarded is not None:
+            settings["onboarded"] = req.onboarded
         _save_settings(settings_path, settings)
         return settings
 
