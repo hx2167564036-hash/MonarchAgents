@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "researchcrew"
+name = "monarchagents"
 version = "0.1.0"
 description = "MonarchAgents — you are the monarch, they are the agents. Local-first multi-agent collaboration platform."
 readme = "README.md"

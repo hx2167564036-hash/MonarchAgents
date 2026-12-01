@@ -247,7 +247,8 @@ def test_m1_rejection_threshold_escalation_and_dismissal_reassignment(tmp_path):
     assert res.status_code == 201
     tid = res.json()["task"]["id"]
 
-    conf = client.post(f"/api/tasks/{tid}/confirm", json={})
+    # Synchronous confirm mode for deterministic test assertions
+    conf = client.post(f"/api/tasks/{tid}/confirm", json={"background": False})
     assert conf.status_code == 200
     assert conf.json()["task"]["status"] == "escalation_needed"
     assert conf.json()["subtasks"][0]["rejection_count"] == 3
@@ -268,3 +269,58 @@ def test_m1_rejection_threshold_escalation_and_dismissal_reassignment(tmp_path):
     assert reassigned.json()["position"]["status"] == "dismissed"
     assert reassigned.json()["reassigned"][0]["id"] == t2["id"]
     assert reassigned.json()["reassigned"][0]["position_id"] == "pos_m2"
+
+
+def test_async_confirm_returns_immediately_and_completes_in_background(tmp_path):
+    import time
+
+    cabinet_adapter = _ScriptedAdapter(
+        [
+            AgentResult(
+                content=json.dumps(
+                    {
+                        "summary": "Checklist ready",
+                        "items": [
+                            {
+                                "id": "S1",
+                                "title": "Quick task",
+                                "position_id": "pos_m1",
+                                "standard": "Done",
+                                "reports_to": "cabinet",
+                            }
+                        ],
+                    }
+                ),
+                model="api/mock",
+            ),
+            AgentResult(
+                content=json.dumps({"approved": True, "reason": "Good"}),
+                model="api/mock",
+            ),
+        ]
+    )
+    minister_adapter = _ScriptedAdapter(
+        [AgentResult(content="Completed output", model="api/mock")]
+    )
+    app = create_app(
+        db_path=tmp_path / "monarch.sqlite",
+        adapter_factory=lambda a: cabinet_adapter if a["id"] == "agt_cab" else minister_adapter,
+    )
+    client = TestClient(app)
+    engine: CourtEngine = app.state.engine
+    engine.repo.register_agent("Cab", "api", agent_id="agt_cab")
+    engine.repo.register_agent("Min", "api", agent_id="agt_min")
+    engine.repo.appoint_position("cabinet", "Lead", "monarch", "agt_cab", position_id="pos_cab")
+    engine.repo.appoint_position("minister", "Work", "cabinet", "agt_min", position_id="pos_m1")
+
+    tid = client.post("/api/tasks", json={"edict": "Quick task"}).json()["task"]["id"]
+    res = client.post(f"/api/tasks/{tid}/confirm", json={})
+    assert res.status_code == 200
+    assert res.json()["background"] is True
+
+    for _ in range(40):
+        cur = client.get(f"/api/tasks/{tid}").json()["task"]
+        if cur["status"] == "presented":
+            break
+        time.sleep(0.05)
+    assert cur["status"] == "presented"

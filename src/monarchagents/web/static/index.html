@@ -1066,14 +1066,19 @@
             return st ? { ...it, title: st.title, standard: st.standard } : it;
           });
           try {
-            await api(`/api/tasks/${tid}/confirm`, {
+            const confRes = await api(`/api/tasks/${tid}/confirm`, {
               method: "POST", headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ items: editedItems, user_notes: notes }),
             });
             delete state.chkState[tid];
             toast(term("toast_dispatched"), "ok");
             await refreshAll();
-            state.activeTab = "memorial";
+            if (confRes?.background) {
+              state.selectedTaskDetail = await api(`/api/tasks/${tid}`);
+              state.activeTab = "tasks";
+            } else {
+              state.activeTab = "memorial";
+            }
             render();
           } catch (e) {
             toast(e.message, "err");

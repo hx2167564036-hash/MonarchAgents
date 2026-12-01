@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -59,6 +60,7 @@ class EdictCreateRequest(BaseModel):
 class ConfirmChecklistRequest(BaseModel):
     items: list[dict[str, Any]] | None = None
     user_notes: str = ""
+    background: bool = True
 
 
 class ResolveEscalationRequest(BaseModel):
@@ -317,15 +319,49 @@ def create_app(
         }
 
     @app.post("/api/tasks/{task_id}/confirm")
-    def api_confirm_task(task_id: str, req: ConfirmChecklistRequest) -> dict[str, Any]:
-        try:
-            return engine.confirm_and_dispatch(
-                task_id, confirmed_items=req.items, user_notes=req.user_notes
+    def api_confirm_task(
+        task_id: str, req: ConfirmChecklistRequest
+    ) -> dict[str, Any]:
+        task = engine.repo.get_task(task_id)
+        if not task:
+            raise HTTPException(status_code=404, detail=f"Task {task_id!r} not found")
+        chk = engine.repo.get_checklist(task_id)
+        if not chk:
+            raise HTTPException(
+                status_code=404, detail=f"Task {task_id!r} has no checklist to confirm."
             )
-        except ValueError as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
-        except RuntimeError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if not req.background:
+            try:
+                return engine.confirm_and_dispatch(
+                    task_id, confirmed_items=req.items, user_notes=req.user_notes
+                )
+            except ValueError as exc:
+                raise HTTPException(status_code=404, detail=str(exc)) from exc
+            except RuntimeError as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        engine.repo.confirm_checklist(
+            task_id, items=req.items, user_notes=req.user_notes
+        )
+        updated = engine.repo.update_task(task_id, status="dispatched")
+
+        def _run_bg() -> None:
+            try:
+                engine.confirm_and_dispatch(
+                    task_id, confirmed_items=req.items, user_notes=req.user_notes
+                )
+            except Exception as exc:
+                engine.repo.log_message(
+                    task_id,
+                    from_role="cabinet",
+                    to_role="monarch",
+                    channel="cabinet",
+                    content=f"Dispatch failed: {type(exc).__name__}: {exc}",
+                )
+                engine.repo.update_task(task_id, status="escalation_needed")
+
+        threading.Thread(target=_run_bg, daemon=True).start()
+        return {"task": updated, "background": True}
 
     @app.post("/api/tasks/{task_id}/resolve")
     def api_resolve_task(task_id: str, req: ResolveEscalationRequest) -> dict[str, Any]:

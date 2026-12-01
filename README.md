@@ -28,7 +28,6 @@ You give high-level direction; an appointed **Cabinet** agent clarifies requirem
 ```bash
 git clone https://github.com/hx2167564036-hash/MonarchAgents.git
 cd MonarchAgents
-git checkout monarch
 uv sync --extra dev
 ```
 

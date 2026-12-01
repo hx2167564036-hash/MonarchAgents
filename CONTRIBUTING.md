@@ -7,7 +7,6 @@ Thank you for your interest in contributing to **MonarchAgents**!
 ```bash
 git clone https://github.com/hx2167564036-hash/MonarchAgents.git
 cd MonarchAgents
-git checkout monarch
 uv sync --extra dev
 ```
 
