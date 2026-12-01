@@ -7,6 +7,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from researchcrew.main import load_config
+
 from .. import DEFAULT_REJECTION_THRESHOLD
 from ..adapters import AgentResult, APIAdapter, BaseAdapter, CLIAdapter
 from ..storage import DEFAULT_DB_PATH, CourtRepository
@@ -65,10 +67,12 @@ class CourtEngine:
                 cli_kind=str(cfg.get("cli_kind") or "claude_code"),
                 binary=cfg.get("binary"),
             )
+        app_cfg = load_config("config.yaml")
         return APIAdapter(
             provider=str(cfg.get("provider") or "deepseek"),
             model=cfg.get("model"),
             temperature=float(cfg.get("temperature", 0.0)),
+            custom_providers=app_cfg.get("custom_providers"),
         )
 
     def _get_cabinet_position_and_adapter(self) -> tuple[dict[str, Any], BaseAdapter]:
