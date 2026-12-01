@@ -35,8 +35,10 @@ def list_themes() -> list[dict[str, Any]]:
         {
             "id": tid,
             "name": theme["name"],
+            "names": theme.get("names", {}),
             "language": theme["language"],
             "terms": theme["terms"],
+            "translations": theme.get("translations", {}),
             "css_vars": theme["css_vars"],
             "assets": theme.get("assets", {}),
         }

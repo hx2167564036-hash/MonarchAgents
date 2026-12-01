@@ -3,6 +3,18 @@
 THEME = {
     "id": "zh_court",
     "name": "中国朝廷",
+    "names": {
+        "zh": "中国朝廷",
+        "en": "Chinese Imperial Court",
+        "ja": "中国朝廷",
+        "ko": "중국 조정",
+        "fr": "Cour impériale chinoise",
+        "de": "Chinesischer Kaiserhof",
+        "es": "Corte imperial china",
+        "pt": "Corte Imperial Chinesa",
+        "ru": "Китайский императорский двор",
+        "ar": "البلاط الإمبراطوري الصيني"
+    },
     "language": "zh",
     "assets": {
         "monarch": "monarch.jpg",
@@ -27,26 +39,10 @@ THEME = {
         }
     },
     "terms": {
-            "overview": "朝堂总览",
-            "tasks": "任务大厅",
-            "checklist": "清单确认",
-            "skills": "技能库",
-            "settings": "设置",
-            "app_tagline": "你当君主，agents 替你办事。",
-            "monarch": "君主",
-            "cabinet": "内阁大臣",
-            "minister": "臣子",
-            "memorial": "奏折",
-            "appointments": "吏部",
-            "hall_eyebrow": "金 銮 殿",
-            "edict_stamp": "圣旨",
-            "court_roster": "今日朝班",
-            "feed_title": "朝会实况",
-            "onboard_title": "朝堂初立 · 三步开朝",
             "seal_monarch": "皇帝\n之宝",
             "seal_cabinet": "内阁\n之印",
             "seal_minister": "臣子\n之印",
-            "monarch_address": "陛下"
+            "edict_stamp": "圣旨"
     },
     "css_vars": {
         "--bg": "#161412",

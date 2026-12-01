@@ -415,8 +415,12 @@
 
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const rawTerm = (k) => {
-      // Theme-owned terms (专用语) win; everything else comes from the locale.
-      let s = state.activeTheme?.terms?.[k];
+      // Resolution order: theme translation for the current language
+      // (e.g. parliament says Prime Minister in English, 首相 in Chinese),
+      // then theme-only seals/stamps, then the generic language pack.
+      const lang = state.activeLocale?.id;
+      let s = lang ? state.activeTheme?.translations?.[lang]?.[k] : undefined;
+      if (s == null) s = state.activeTheme?.terms?.[k];
       if (s == null) s = state.activeLocale?.terms?.[k];
       return s;
     };
@@ -437,6 +441,15 @@
       document.documentElement.dir = loc?.rtl ? "rtl" : "ltr";
     };
     const applyThemeVars = (t) => Object.entries(t.css_vars || {}).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
+    // Theme names follow the active language (each theme carries a name
+    // per language); fall back to the theme's default name.
+    const themeName = (t) => t.names?.[state.activeLocale?.id] || t.name;
+    const renderThemeSelect = () => {
+      const sel = document.getElementById("theme-select");
+      const cur = sel.value || state.activeTheme?.id;
+      sel.innerHTML = state.themes.map((t) => `<option value="${t.id}">${esc(themeName(t))}</option>`).join("");
+      if (cur) sel.value = cur;
+    };
     const assets = () => state.activeTheme?.assets || {};
     const PORTCULLIS_SVG = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M6 22V8M12 22V4M18 22V8M3 12h18M3 17h18"/><path d="M12 4l2 2.4H10Z" fill="#fff" stroke="none"/></svg>`;
     const sealCls = () => {
@@ -446,7 +459,13 @@
     const navIcon = (k) => (assets().icons || {})[k] || NAV_ICONS[k];
     const statusBadge = (s) => {
       const cls = s === "presented" || s === "active" ? "ok" : (s === "escalation_needed" || s === "rejected" || s === "dismissed" || s === "suspended" ? "bad" : (TRANSIENT.has(s) || s === "awaiting_confirmation" ? "warn" : ""));
-      return `<span class="badge ${cls}">${esc(s)}</span>`;
+      return `<span class="badge ${cls}">${esc(statusLabel(s))}</span>`;
+    };
+    // Backend statuses are English enum values (drafted, presented, ...);
+    // render them in the current language, falling back to the raw value.
+    const statusLabel = (s) => {
+      const t = term("status_" + s);
+      return t === "status_" + s ? s : t;
     };
 
     function toast(msg, kind) {
@@ -803,7 +822,7 @@
       }).join("");
 
       const thr = state.settings?.rejection_threshold ?? 3;
-      const note = term("step_note", { status, thr });
+      const note = term("step_note", { status: statusLabel(status), thr });
       return `
         <div class="sec-head">
           <span class="sec-bar"></span>
@@ -1215,7 +1234,7 @@
         const themeData = await api("/api/themes");
         state.themes = themeData.themes || [];
         const sel = document.getElementById("theme-select");
-        sel.innerHTML = state.themes.map((t) => `<option value="${t.id}">${t.name}</option>`).join("");
+        renderThemeSelect();
         sel.value = themeData.active_theme;
         state.activeTheme = state.themes.find((t) => t.id === themeData.active_theme) || state.themes[0];
         applyThemeVars(state.activeTheme);
@@ -1238,6 +1257,7 @@
         langSel.value = localeData.active_language;
         state.activeLocale = state.locales.find((l) => l.id === localeData.active_language) || state.locales[0];
         applyLocale(state.activeLocale);
+        renderThemeSelect(); // names follow the saved language on load
         langSel.onchange = async () => {
           try {
             const res = await api("/api/settings/language", {
@@ -1246,6 +1266,7 @@
             });
             state.activeLocale = state.locales.find((l) => l.id === res.language_id) || res.language;
             applyLocale(state.activeLocale);
+            renderThemeSelect();
             toast(term("toast_language_saved"), "ok");
             render();
           } catch (e) { toast(e.message, "err"); langSel.value = state.activeLocale.id; }

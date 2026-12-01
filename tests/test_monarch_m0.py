@@ -37,6 +37,73 @@ def test_themes_share_identical_neutral_keys():
         assert theme["css_vars"]
 
 
+def test_theme_translations_cover_moved_keys():
+    import re
+
+    moved = {
+        "overview", "tasks", "checklist", "skills", "settings",
+        "monarch", "cabinet", "minister", "memorial", "appointments",
+        "court_roster", "feed_title", "onboard_title", "app_tagline",
+        "hall_eyebrow", "monarch_address",
+    }
+    assert set(THEME_TERM_KEYS) == {
+        "seal_monarch", "seal_cabinet", "seal_minister", "edict_stamp",
+    }
+    assert moved <= set(LOCALE_TERM_KEYS)
+    assert moved.isdisjoint(set(THEME_TERM_KEYS))
+    # Only the seals/stamps stay in the theme's own language.
+    for tid, theme in THEMES.items():
+        assert set(theme["terms"].keys()) == set(THEME_TERM_KEYS), tid
+    # zh_court needs no translations: the generic packs are its own words.
+    assert get_theme("zh_court").get("translations", {}) == {}
+    # parliament and en_royal translate their names per language.
+    for tid, langs in (("parliament", ("zh", "en")), ("en_royal", ("en", "zh"))):
+        tr = get_theme(tid).get("translations", {})
+        assert set(tr) == set(langs), tid
+        for lang, terms in tr.items():
+            assert set(terms) == moved, f"{tid}.{lang}"
+            assert all(isinstance(v, str) and v for v in terms.values())
+    # Theme-specific names differ from the generic packs.
+    assert get_theme("parliament")["translations"]["zh"]["monarch"] == "首相"
+    assert get_theme("parliament")["translations"]["en"]["monarch"] == "Prime Minister"
+    assert get_theme("en_royal")["translations"]["zh"]["monarch"] == "国王"
+    assert get_theme("en_royal")["translations"]["en"]["cabinet"] == "Chief Minister"
+    # Placeholders inside translation values must resolve.
+    allowed = set(THEME_TERM_KEYS) | set(LOCALE_TERM_KEYS) | {"n", "status", "thr"}
+    for tid, theme in THEMES.items():
+        for lang, terms in theme.get("translations", {}).items():
+            for key, value in terms.items():
+                for ph in re.findall(r"\{([a-z_]+)\}", value):
+                    assert ph in allowed, f"{tid}.{lang}.{key}: unknown {{{ph}}}"
+
+
+def test_theme_names_cover_all_languages():
+    # Theme names follow the selected language, like everything else.
+    from monarchagents.locales import LOCALES
+
+    for tid, theme in THEMES.items():
+        assert set(theme["names"]) == set(LOCALES), tid
+        assert all(isinstance(v, str) and v for v in theme["names"].values())
+    assert THEMES["zh_court"]["names"]["en"] == "Chinese Imperial Court"
+    assert THEMES["parliament"]["names"]["en"] == "Parliamentary Cabinet"
+    assert THEMES["parliament"]["names"]["zh"] == "议会内阁"
+    assert THEMES["en_royal"]["names"]["zh"] == "西方王廷"
+
+
+def test_status_keys_cover_all_badge_values():
+    # Statuses rendered by the frontend must have a translation in every
+    # language (backend sends English enum values, never shown raw).
+    for sid in (
+        "drafted", "clarifying", "awaiting_confirmation", "dispatched",
+        "in_progress", "awaiting_acceptance", "presented", "rejected",
+        "escalation_needed", "active", "dismissed", "pending", "approved",
+        "idle", "running", "suspended",
+    ):
+        assert f"status_{sid}" in LOCALE_TERM_KEYS, sid
+        for lid, locale in LOCALES.items():
+            assert locale["terms"][f"status_{sid}"], f"{lid}.status_{sid}"
+
+
 def test_locales_share_identical_keys_and_split():
     # 10 mainstream languages, identical generic-UI key sets.
     assert set(LOCALES) == {
@@ -82,6 +149,10 @@ def test_web_locale_switching(tmp_path):
 
     themes = client.get("/api/themes")
     assert len(themes.json()["themes"][0]["terms"]) == len(THEME_TERM_KEYS)
+    by_id = {t["id"]: t for t in themes.json()["themes"]}
+    assert by_id["parliament"]["translations"]["en"]["monarch"] == "Prime Minister"
+    assert by_id["parliament"]["translations"]["zh"]["monarch"] == "首相"
+    assert by_id["zh_court"]["translations"] == {}
 
     switched = client.post("/api/settings/language", json={"language_id": "ja"})
     assert switched.status_code == 200
