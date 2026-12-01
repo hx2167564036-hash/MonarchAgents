@@ -40,34 +40,42 @@ errors; and agents that can ask for a stronger model when they need one.
 
 ## Example run
 
+Real `--mode eco` run using `baifan/deepseek-v4.1-flash-eco` (output saved in
+[`examples/real-run-2026-12-01-eco.md`](examples/real-run-2026-12-01-eco.md)):
+
 ```text
-$ python -m researchcrew.main "What is the current state of multi-agent LLM systems?" -o report.md
-Run ID: 20261130-162411-a3f9
-Mode: balanced
+$ python -m researchcrew.main "What is the current state of multi-agent LLM systems?" --mode eco -o examples/real-run-2026-12-01-eco.md
+Mode: eco (省钱模式)
+Run ID: 0466aa0e8d0e (resume later with --resume 0466aa0e8d0e)
 Planning...
-Researching 4 sub-tasks...
-Routed: T1->deepseek-chat (easy), T2->gpt-4o (hard), T3->deepseek-chat (easy), T4->gpt-4o-mini (medium)
+Researching 3 sub-tasks...
+  Routed: T1->deepseek-v4.1-flash-eco (medium), T2->deepseek-v4.1-flash-eco (hard), T3->deepseek-v4.1-flash-eco (medium)
+Search returned no results for T3, retrying with a simpler query...
+Search returned no results for T1, retrying with a simpler query...
+Search returned no results for T2, retrying with a simpler query...
 Writing draft...
 Critique: revision requested (round 1).
 Revising (round 1)...
+Writing draft...
 Critique: approved, no further revision needed.
 Done.
-Report written to report.md
+Report written to examples/real-run-2026-12-01-eco.md
 ```
 
 The run ends with a cost and time summary on stderr, so you can see
 exactly what each agent used (token counts are reported by the
-provider, never estimated):
+provider, never estimated; structured-output calls show `n/a`):
 
 ```text
-Mode: balanced
-Role        Model                Calls   Time     Tokens
-planner     deepseek/deepseek-chat  1    2.1s    n/a
-researcher  deepseek/deepseek-chat  2    8.4s    1,240
-researcher  openai/gpt-4o          1   11.2s    2,310
-researcher  openai/gpt-4o-mini     1    5.6s      980
-writer      openai/gpt-4o-mini     2    9.3s    1,870
-critic      openai/gpt-4o-mini     2    4.1s    n/a
+Mode: eco
+
+Run summary (time = wall-clock per agent; tokens = as reported by the provider):
+role       model                      calls     time    tokens
+planner    baifan/deepseek-v4.1-flash-eco     1     9.5s       n/a
+researcher baifan/deepseek-v4.1-flash-eco     3    38.5s     3,114
+writer     baifan/deepseek-v4.1-flash-eco     2   132.9s     8,932
+critic     baifan/deepseek-v4.1-flash-eco     2    98.1s       n/a
+total                                         279.1s    12,046
 ```
 
 ## How it works
@@ -138,7 +146,7 @@ revise loop.
 ### 1. Install
 
 ```bash
-git clone https://github.com/<your-account>/research-crew.git
+git clone https://github.com/hx2167564036-hash/research-crew.git
 cd research-crew
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
