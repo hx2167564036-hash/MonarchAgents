@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import sys
 import threading
 import webbrowser
 
 import uvicorn
 from dotenv import load_dotenv
 
+from .desktop import launch_desktop
 from .storage import DEFAULT_DB_PATH
 from .web import create_app
 
@@ -29,8 +31,20 @@ def main(argv: list[str] | None = None) -> int:
         "--no-open", action="store_true", help="Do not open browser automatically"
     )
 
+    desk_p = sub.add_parser("desktop", help="Launch the MonarchAgents desktop app window")
+    desk_p.add_argument("--host", default="127.0.0.1")
+    desk_p.add_argument("--port", type=int, default=None)
+    desk_p.add_argument("--db", default=None)
+    desk_p.add_argument("--headless", action="store_true", help="Verify startup and exit")
+
     args = parser.parse_args(argv)
+    if args.command == "desktop":
+        return launch_desktop(
+            host=args.host, port=args.port, db_path=args.db, headless=args.headless
+        )
     if args.command != "serve":
+        if getattr(sys, "frozen", False):
+            return launch_desktop()
         parser.print_help()
         return 0
 

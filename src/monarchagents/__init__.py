@@ -1,6 +1,6 @@
 """MonarchAgents — you are the monarch, they are the agents."""
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 # Neutral internal role/concept identifiers (never hardcode theme labels).
 NEUTRAL_ROLES = ("monarch", "cabinet", "minister")

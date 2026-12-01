@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "monarchagents"
-version = "0.1.1"
+version = "0.1.2"
 description = "MonarchAgents — you are the monarch, they are the agents. Local-first multi-agent collaboration platform."
 readme = "README.md"
 license = "MIT"
@@ -39,6 +39,10 @@ dependencies = [
 dev = [
     "pytest>=8.0",
     "ruff>=0.6",
+]
+desktop = [
+    "pyinstaller>=6.0",
+    "pywebview>=5.0",
 ]
 
 [project.scripts]
