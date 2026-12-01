@@ -27,7 +27,6 @@ THEME = {
             "91%"
         ],
         "seal_shape": "square",
-        "brand_mark": "君",
         "icons": {
             "overview": "🐉",
             "tasks": "📜",
@@ -46,6 +45,10 @@ THEME = {
     },
     "translations": {
         "en": {
+            "seal_monarch": "DRAGON",
+            "seal_cabinet": "CABINET\nSEAL",
+            "seal_minister": "COURTIER",
+            "edict_stamp": "DECREE",
             "monarch_desc": "Only one in the court wears the bright-yellow dragon robe and the crown with hanging tassels. Four duties only: issue decrees, confirm checklists, appoint or dismiss officials, and resolve repeatedly returned tasks.",
             "cabinet_desc": "White beard, crimson official robe, crane badge on the chest — the dress of a first-rank civil official. His desk is always piled with documents: your words become checklists in his hands, and courtiers' work is inspected by him first — returned if unfit, presented only when approved.",
             "hero_subtitle": "Your Majesty holds court; the Cabinet coordinates from the center and the officials each perform their duties — issue a decree in one sentence, and leave the rest to the court.",
@@ -54,6 +57,10 @@ THEME = {
             "feed_empty": "Nothing yet — the next decree will scroll live here.",
         },
         "ja": {
+            "seal_monarch": "皇帝\nの宝",
+            "seal_cabinet": "内閣\nの印",
+            "seal_minister": "臣下\nの印",
+            "edict_stamp": "勅令",
             "monarch": "皇帝",
             "app_tagline": "あなたが皇帝、エージェントが働きます。",
             "monarch_desc": "明黄色の龍袍と、垂れ下がる旒のついた通天冠をまとうのは、朝廷でただ一人。務めは四つだけ。勅令を出すこと、チェックリストを確認すること、役人を任免すること、そして繰り返し差し戻された任務を裁定すること。",
@@ -61,6 +68,10 @@ THEME = {
             "hero_subtitle": "陛下が臨朝し、内閣が中央で調整し、百官がそれぞれの務めを果たします。――一言で勅令を下し、あとは朝廷に任せましょう。",
         },
         "ko": {
+            "seal_monarch": "어보",
+            "seal_cabinet": "내각\n의인",
+            "seal_minister": "신하\n의인",
+            "edict_stamp": "칙령",
             "monarch": "황제",
             "app_tagline": "당신이 황제, 에이전트가 일합니다.",
             "monarch_desc": "밝은 노란색 용포와 술이 늘어진 통천관을 쓰는 이는 조정에서 단 한 사람뿐입니다. 임무는 네 가지뿐입니다. 칙령을 내리고, 체크리스트를 확인하고, 관리를 임면하고, 반복 반려된 업무를 최종 결정하는 것입니다.",
@@ -68,6 +79,10 @@ THEME = {
             "hero_subtitle": "폐하께서 조회에 나서시면 내각이 중앙에서 조정하고 백관이 각자 맡은 일을 다합니다. — 한마디로 칙령을 내리고, 나머지는 조정에 맡기십시오.",
         },
         "fr": {
+            "seal_monarch": "DRAGON",
+            "seal_cabinet": "GRAND\nSCEAU",
+            "seal_minister": "COUR",
+            "edict_stamp": "DÉCRET",
             "monarch": "Empereur",
             "app_tagline": "Vous êtes l'empereur, les agents travaillent pour vous.",
             "monarch_desc": "Une seule personne à la cour porte la robe jaune éclatante du dragon et la couronne aux pendentifs. Quatre devoirs seulement : émettre des décrets, confirmer les listes, nommer ou révoquer les officiers, et trancher les tâches renvoyées à plusieurs reprises.",
@@ -75,6 +90,10 @@ THEME = {
             "hero_subtitle": "Sa Majesté tient audience ; le cabinet coordonne depuis le centre et les officiers accomplissent chacun leurs devoirs — un décret en une phrase, et le reste revient à la cour.",
         },
         "de": {
+            "seal_monarch": "DRACHE",
+            "seal_cabinet": "INNER\nSIEGEL",
+            "seal_minister": "HOF",
+            "edict_stamp": "DEKRET",
             "monarch": "Kaiser",
             "app_tagline": "Du bist der Kaiser, die Agenten arbeiten für dich.",
             "monarch_desc": "Nur einer am Hof trägt die leuchtend gelbe Drachenrobe und die Krone mit herabhängenden Perlen. Nur vier Pflichten: Dekrete erlassen, Checklisten bestätigen, Beamte ernennen oder entlassen und wiederholt zurückgewiesene Aufgaben entscheiden.",
@@ -82,6 +101,10 @@ THEME = {
             "hero_subtitle": "Seine Majestät hält Hof; das Kabinett koordiniert von der Mitte aus, und die Beamten erfüllen jeder seine Pflichten — ein Dekret in einem Satz, den Rest überlassen Sie dem Hof.",
         },
         "es": {
+            "seal_monarch": "DRAGÓN",
+            "seal_cabinet": "GRAN\nSELLO",
+            "seal_minister": "CORTE",
+            "edict_stamp": "EDICTO",
             "monarch": "Emperador",
             "app_tagline": "Tú eres el emperador, los agentes trabajan para ti.",
             "monarch_desc": "Solo una persona en la corte lleva la túnica amarilla brillante del dragón y la corona con borlas colgantes. Solo cuatro deberes: emitir decretos, confirmar listas, nombrar o destituir funcionarios y resolver las tareas devueltas repetidamente.",
@@ -89,6 +112,10 @@ THEME = {
             "hero_subtitle": "Su Majestad preside la audiencia; el gabinete coordina desde el centro y los funcionarios cumplen cada uno sus deberes: un decreto en una frase, y el resto queda en manos de la corte.",
         },
         "pt": {
+            "seal_monarch": "DRAGÃO",
+            "seal_cabinet": "GRANDE\nSELO",
+            "seal_minister": "CORTE",
+            "edict_stamp": "ÉDITO",
             "monarch": "Imperador",
             "app_tagline": "Você é o imperador, os agentes trabalham para você.",
             "monarch_desc": "Apenas uma pessoa na corte usa a túnica amarela brilhante do dragão e a coroa com borlas penduradas. Apenas quatro deveres: emitir decretos, confirmar listas, nomear ou destituir oficiais e decidir tarefas devolvidas repetidamente.",
@@ -96,6 +123,10 @@ THEME = {
             "hero_subtitle": "Sua Majestade preside a audiência; o gabinete coordena a partir do centro e os oficiais cumprem cada um seus deveres — um decreto em uma frase, e o resto fica com a corte.",
         },
         "ru": {
+            "seal_monarch": "ДРАКОН",
+            "seal_cabinet": "ПЕЧАТЬ",
+            "seal_minister": "ДВОР",
+            "edict_stamp": "УКАЗ",
             "monarch": "Император",
             "app_tagline": "Вы — император, агенты работают на вас.",
             "monarch_desc": "Только один при дворе носит ярко-жёлтую мантию дракона и корону со свисающими подвесками. Всего четыре обязанности: издавать указы, подтверждать списки, назначать или увольнять чиновников и решать судьбу многократно возвращённых задач.",
@@ -103,6 +134,10 @@ THEME = {
             "hero_subtitle": "Его Величество держит аудиенцию; кабинет координирует из центра, а чиновники исполняют каждый свои обязанности — указ одной фразой, а остальное предоставьте двору.",
         },
         "ar": {
+            "seal_monarch": "التنين",
+            "seal_cabinet": "الديوان",
+            "seal_minister": "البلاط",
+            "edict_stamp": "مرسوم",
             "monarch": "الإمبراطور",
             "app_tagline": "أنت الإمبراطور، والوكلاء يعملون من أجلك.",
             "monarch_desc": "شخص واحد فقط في البلاط يرتدي رداء التنين الأصفر الزاهي وتاجًا تتدلى منه الشراشيب. أربع مهام فقط: إصدار المراسيم، وتأكيد القوائم، وتعيين المسؤولين أو عزلهم، وحسم المهام المُعادة مرارًا.",

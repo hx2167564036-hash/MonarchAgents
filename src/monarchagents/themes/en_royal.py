@@ -27,7 +27,6 @@ THEME = {
             "99%"
         ],
         "seal_shape": "round-wax",
-        "brand_mark": "👑",
         "icons": {
             "overview": "👑",
             "tasks": "📜",
@@ -70,6 +69,10 @@ THEME = {
             "monarch_address": "Your Majesty"
         },
         "zh": {
+            "seal_monarch": "王冠",
+            "seal_cabinet": "枢密\n之印",
+            "seal_minister": "廷臣\n之印",
+            "edict_stamp": "王室\n之印",
             "monarch_desc": "只有一人能穿白鼬镶边的长袍、戴上王冠。只做四件事：下旨意、确认清单、任免官员、定夺反复打回的任务。",
             "cabinet_desc": "白须、深色法袍、金色职链 —— 首席大臣的打扮。案上永远堆着文书：陛下的话由他整理成清单，臣子的成果由他先验，不合格打回，合格才呈上来。",
             "hero_subtitle": "国王临朝，首席大臣居中调度，群臣各司其职 —— 一句话下旨，剩下的交给王廷。",
@@ -94,6 +97,10 @@ THEME = {
             "monarch_address": "陛下"
         },
         "ja": {
+            "seal_monarch": "王冠",
+            "seal_cabinet": "枢密\nの印",
+            "seal_minister": "廷臣\nの印",
+            "edict_stamp": "王室\nの印",
             "monarch": "国王",
             "cabinet": "首席大臣",
             "minister": "廷臣",
@@ -107,6 +114,10 @@ THEME = {
             "empty_overview": "王廷の準備ができました。まだ官位の任命も勅令もありません。",
         },
         "ko": {
+            "seal_monarch": "왕관",
+            "seal_cabinet": "추밀\n의인",
+            "seal_minister": "신하\n의인",
+            "edict_stamp": "왕실\n의인",
             "monarch": "국왕",
             "cabinet": "수석 대신",
             "memorial": "청원서",
@@ -119,6 +130,10 @@ THEME = {
             "empty_overview": "왕정이 준비되었습니다. 아직 임명된 관직이나 내려진 칙령이 없습니다.",
         },
         "fr": {
+            "seal_monarch": "COURONNE",
+            "seal_cabinet": "SCEAU\nPRIVÉ",
+            "seal_minister": "COUR",
+            "edict_stamp": "SCEAU\nROYAL",
             "monarch": "Roi",
             "cabinet": "Premier ministre",
             "memorial": "Pétition",
@@ -129,6 +144,10 @@ THEME = {
             "app_tagline": "Vous êtes le roi, les agents travaillent pour vous.",
         },
         "de": {
+            "seal_monarch": "KRONE",
+            "seal_cabinet": "GEHEIM\nSIEGEL",
+            "seal_minister": "HOF",
+            "edict_stamp": "KÖNIGS\nSIEGEL",
             "monarch": "König",
             "cabinet": "Erster Minister",
             "memorial": "Petition",
@@ -138,6 +157,10 @@ THEME = {
             "app_tagline": "Du bist der König, die Agenten arbeiten für dich.",
         },
         "es": {
+            "seal_monarch": "CORONA",
+            "seal_cabinet": "SELLO\nPRIVADO",
+            "seal_minister": "CORTE",
+            "edict_stamp": "SELLO\nREAL",
             "monarch": "Rey",
             "cabinet": "Primer Ministro",
             "memorial": "Petición",
@@ -148,6 +171,10 @@ THEME = {
             "app_tagline": "Tú eres el rey, los agentes trabajan para ti.",
         },
         "pt": {
+            "seal_monarch": "COROA",
+            "seal_cabinet": "SELO\nPRIVADO",
+            "seal_minister": "CORTE",
+            "edict_stamp": "SELO\nREAL",
             "monarch": "Rei",
             "cabinet": "Primeiro-Ministro",
             "memorial": "Petição",
@@ -158,6 +185,10 @@ THEME = {
             "app_tagline": "Você é o rei, os agentes trabalham para você.",
         },
         "ru": {
+            "seal_monarch": "КОРОНА",
+            "seal_cabinet": "ТАЙНАЯ\nПЕЧАТЬ",
+            "seal_minister": "ДВОР",
+            "edict_stamp": "ЦАРСКАЯ\nПЕЧАТЬ",
             "monarch": "Король",
             "cabinet": "Главный министр",
             "memorial": "Петиция",
@@ -168,6 +199,10 @@ THEME = {
             "app_tagline": "Вы — король, агенты работают на вас.",
         },
         "ar": {
+            "seal_monarch": "التاج",
+            "seal_cabinet": "الختم\nالخاص",
+            "seal_minister": "ختم\nالبلاط",
+            "edict_stamp": "الختم\nالملكي",
             "cabinet": "رئيس الوزراء",
             "appointments": "المجلس الخاص",
             "court_roster": "جلسة البلاط الملكي اليوم",

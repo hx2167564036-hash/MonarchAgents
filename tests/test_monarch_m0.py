@@ -49,12 +49,20 @@ def test_theme_translations_cover_moved_keys():
         # its own monarch/cabinet in its own imagery).
         "monarch_desc", "cabinet_desc", "hero_subtitle", "roster_sub",
         "empty_overview", "feed_empty",
+        # Seals and stamps follow the language too (the theme keeps its
+        # shape and colours; only the wording changes).
+        "seal_monarch", "seal_cabinet", "seal_minister", "edict_stamp",
     }
     assert set(THEME_TERM_KEYS) == {
         "seal_monarch", "seal_cabinet", "seal_minister", "edict_stamp",
     }
-    assert moved <= set(LOCALE_TERM_KEYS)
-    assert moved.isdisjoint(set(THEME_TERM_KEYS))
+    # The 22 locale keys are disjoint from the theme terms; the 4 seal
+    # keys live in both (theme terms hold the theme's own-language value,
+    # translations override it per language).
+    locale_moved = moved - set(THEME_TERM_KEYS)
+    assert locale_moved <= set(LOCALE_TERM_KEYS)
+    assert locale_moved.isdisjoint(set(THEME_TERM_KEYS))
+    assert set(THEME_TERM_KEYS) <= moved
     # Only the seals/stamps stay in the theme's own language.
     for tid, theme in THEMES.items():
         assert set(theme["terms"].keys()) == set(THEME_TERM_KEYS), tid
@@ -74,18 +82,20 @@ def test_theme_translations_cover_moved_keys():
         return v if v is not None else LOCALES[lang]["terms"][key]
 
     # zh_court: 9 languages (zh is its own generic pack, so no zh map).
-    # en holds only the 6 descriptions; the other 8 hold the 5 keys that
-    # differ from the (ermine-flavoured) generic packs.
+    # en holds the 6 descriptions + 4 seals; the other 8 hold the 5 keys
+    # that differ from the (ermine-flavoured) generic packs + 4 seals.
     zh_tr = get_theme("zh_court").get("translations", {})
     assert set(zh_tr) == all_langs - {"zh"}
     assert set(zh_tr["en"]) == {
         "monarch_desc", "cabinet_desc", "hero_subtitle", "roster_sub",
         "empty_overview", "feed_empty",
+        "seal_monarch", "seal_cabinet", "seal_minister", "edict_stamp",
     }
     for lang in ("ja", "ko", "fr", "de", "es", "pt", "ru", "ar"):
         assert set(zh_tr[lang]) == {
             "monarch", "app_tagline", "monarch_desc", "cabinet_desc",
             "hero_subtitle",
+            "seal_monarch", "seal_cabinet", "seal_minister", "edict_stamp",
         }, lang
     assert "dragon robe" in zh_tr["en"]["monarch_desc"]
     # The three themes describe the monarch differently in every language.
@@ -94,13 +104,32 @@ def test_theme_translations_cover_moved_keys():
                  for t in ("zh_court", "en_royal", "parliament")}
         assert len(descs) == 3, lang
     # parliament and en_royal translate their names in every language;
-    # the zh/en maps hold all 22 moved keys, the other 8 hold only the
+    # the zh/en maps hold all 22 locale keys (plus the seals that differ
+    # from the theme's own-language terms), the other 8 hold only the
     # keys that differ from the generic packs.
     for tid in ("parliament", "en_royal"):
         tr = get_theme(tid).get("translations", {})
         assert set(tr) == all_langs, tid
         for lang in ("zh", "en"):
-            assert set(tr[lang]) == moved, f"{tid}.{lang}"
+            assert set(tr[lang]) - set(THEME_TERM_KEYS) == locale_moved, f"{tid}.{lang}"
+    # Seals follow the language: the cabinet seal no longer stays Chinese.
+    assert get_theme("zh_court")["translations"]["en"]["seal_cabinet"] == "CABINET\nSEAL"
+    assert get_theme("parliament")["translations"]["en"]["seal_cabinet"] == "CABINET"
+    assert get_theme("en_royal")["translations"]["zh"]["seal_cabinet"] == "枢密\n之印"
+    assert get_theme("parliament")["translations"]["zh"]["edict_stamp"] == "议事文件"
+    assert get_theme("en_royal")["terms"]["seal_cabinet"] == "PRIVY\nSEAL"
+    # Every square seal fits its 52px box (longest line <= 8 code points;
+    # longer words render at 10px via .seal-sm); the stamp is inline text.
+    def _longest(v):
+        return max(len(list(part)) for part in v.split("\n"))
+    for tid, theme in THEMES.items():
+        for k in ("seal_monarch", "seal_cabinet", "seal_minister"):
+            assert _longest(theme["terms"][k]) <= 8, f"{tid}.{k}"
+        assert theme["terms"]["edict_stamp"]
+        for lang, terms in theme.get("translations", {}).items():
+            for k, v in terms.items():
+                if k in ("seal_monarch", "seal_cabinet", "seal_minister"):
+                    assert _longest(v) <= 8, f"{tid}.{lang}.{k}"
     # Spot checks for the 8 new languages.
     assert get_theme("parliament")["translations"]["ja"]["monarch"] == "首相"
     assert get_theme("parliament")["translations"]["ar"]["monarch"] == "رئيس الوزراء"
@@ -245,6 +274,23 @@ def test_sqlite_init_creates_all_seven_tables(tmp_path):
         ).fetchall()
     existing = {r[0] for r in rows}
     assert set(TABLES) <= existing
+
+
+def test_brand_logo_is_one_static_crown_mark(tmp_path):
+    app = create_app(db_path=tmp_path / "monarch.sqlite")
+    client = TestClient(app)
+
+    home = client.get("/")
+    assert home.status_code == 200
+    html = home.text
+    # One unified logo for the app: a crown SVG in the sidebar badge,
+    # not a per-theme character/emoji (君/👑/portcullis) swapped by JS.
+    assert 'class="seal brand-logo" id="brand-seal"' in html
+    assert 'viewBox="0 0 48 48"' in html
+    assert "brand_mark" not in html
+    assert "PORTCULLIS_SVG" not in html
+    # No theme carries a brand mark any more.
+    assert all("brand_mark" not in t.get("assets", {}) for t in THEMES.values())
 
 
 def test_web_skeleton_overview_and_theme_switching(tmp_path):

@@ -27,7 +27,6 @@ THEME = {
             "99%"
         ],
         "seal_shape": "round-green",
-        "brand_mark": "portcullis",
         "icons": {
             "overview": "🏛️",
             "tasks": "📜",
@@ -46,6 +45,7 @@ THEME = {
     },
     "translations": {
         "zh": {
+            "edict_stamp": "议事文件",
             "monarch_desc": "首相主持内阁，统筹各部大臣，协同交付每一项动议。只做四件事：提出动议、确认清单、任免官员、定夺反复打回的任务。",
             "cabinet_desc": "深色西装、整齐领带 —— 内阁秘书长的打扮。案上永远堆着文件：首相的动议由他整理成清单分派各部，成果先由他验收，不合格打回，合格才呈报。",
             "hero_subtitle": "首相主持内阁，各部大臣各司其职 —— 一项动议下去，剩下的交给内阁。",
@@ -70,6 +70,9 @@ THEME = {
             "monarch_address": "首相"
         },
         "en": {
+            "seal_monarch": "PRIME\nMINISTER",
+            "seal_cabinet": "CABINET",
+            "seal_minister": "MINISTER",
             "monarch_desc": "The Prime Minister chairs the cabinet, coordinates the ministers, and delivers every motion. Four duties only: propose motions, confirm checklists, appoint and dismiss officials, and decide on tasks sent back repeatedly.",
             "cabinet_desc": "Dark suit, neat tie — the look of a Cabinet Secretary. The desk is always piled with papers: the Prime Minister's motions become checklists in their hands, and ministers' work is inspected first — returned if unfit, presented only when approved.",
             "hero_subtitle": "The Prime Minister leads the cabinet and the ministers each perform their duties — table a motion, and leave the rest to the cabinet.",
@@ -94,6 +97,9 @@ THEME = {
             "monarch_address": "Prime Minister"
         },
         "ja": {
+            "seal_cabinet": "内閣",
+            "seal_minister": "大臣",
+            "edict_stamp": "議事日程",
             "overview": "議会の概要",
             "tasks": "議事ホール",
             "skills": "ツールとスキル",
@@ -116,6 +122,10 @@ THEME = {
             "feed_empty": "まだ何もありません。次の動議からここにリアルタイムで流れます。",
         },
         "ko": {
+            "seal_monarch": "총리",
+            "seal_cabinet": "내각",
+            "seal_minister": "장관",
+            "edict_stamp": "의사일정",
             "overview": "의회 개요",
             "tasks": "의정 전당",
             "skills": "도구와 스킬",
@@ -138,6 +148,10 @@ THEME = {
             "feed_empty": "아직 없습니다. 다음 안건부터 여기에 실시간으로 표시됩니다.",
         },
         "fr": {
+            "seal_monarch": "PREMIER\nMINISTRE",
+            "seal_cabinet": "CABINET",
+            "seal_minister": "MINISTRE",
+            "edict_stamp": "ORDRE\nDU JOUR",
             "overview": "Vue d'ensemble du Parlement",
             "tasks": "Salle de l'ordre du jour",
             "skills": "Outils et compétences",
@@ -160,6 +174,10 @@ THEME = {
             "feed_empty": "Rien pour l'instant — la prochaine motion défilera ici en direct.",
         },
         "de": {
+            "seal_monarch": "PREMIER",
+            "seal_cabinet": "KABINETT",
+            "seal_minister": "MINISTER",
+            "edict_stamp": "TAGES\nORDNUNG",
             "overview": "Parlamentsübersicht",
             "tasks": "Tagesordnungssaal",
             "skills": "Werkzeuge und Fähigkeiten",
@@ -182,6 +200,10 @@ THEME = {
             "feed_empty": "Noch nichts — die nächste Motion erscheint hier live.",
         },
         "es": {
+            "seal_monarch": "PRIMER\nMINISTRO",
+            "seal_cabinet": "GABINETE",
+            "seal_minister": "MINISTRO",
+            "edict_stamp": "ORDEN\nDEL DÍA",
             "overview": "Vista general del Parlamento",
             "tasks": "Sala de la agenda",
             "skills": "Herramientas y habilidades",
@@ -204,6 +226,10 @@ THEME = {
             "feed_empty": "Nada todavía: la próxima moción aparecerá aquí en directo.",
         },
         "pt": {
+            "seal_monarch": "PRIMEIRO\nMINISTRO",
+            "seal_cabinet": "GABINETE",
+            "seal_minister": "MINISTRO",
+            "edict_stamp": "ORDEM\nDO DIA",
             "overview": "Visão geral do Parlamento",
             "tasks": "Salão da agenda",
             "skills": "Ferramentas e habilidades",
@@ -226,6 +252,10 @@ THEME = {
             "feed_empty": "Nada ainda — a próxima moção aparecerá aqui ao vivo.",
         },
         "ru": {
+            "seal_monarch": "ПРЕМЬЕР",
+            "seal_cabinet": "КАБИНЕТ",
+            "seal_minister": "МИНИСТР",
+            "edict_stamp": "ПОВЕСТКА",
             "overview": "Обзор парламента",
             "tasks": "Зал повестки",
             "skills": "Инструменты и навыки",
@@ -248,6 +278,10 @@ THEME = {
             "feed_empty": "Пока пусто — следующее предложение появится здесь в реальном времени.",
         },
         "ar": {
+            "seal_monarch": "رئيس\nالوزراء",
+            "seal_cabinet": "مجلس\nالوزراء",
+            "seal_minister": "وزير",
+            "edict_stamp": "جدول\nالأعمال",
             "overview": "نظرة عامة على البرلمان",
             "tasks": "قاعة جدول الأعمال",
             "skills": "الأدوات والمهارات",
