@@ -42,14 +42,96 @@ import time
 from collections.abc import Callable
 from typing import Any, TypeVar
 
+from langchain_anthropic import ChatAnthropic
 from langchain_openai import ChatOpenAI
 
-DEFAULT_MODELS = {
-    "deepseek": "deepseek-chat",
-    "openai": "gpt-4o-mini",
+# Built-in provider registry:
+# provider -> {label, default_model, base_url, api_key_env, protocol}
+BUILTIN_PROVIDERS: dict[str, dict[str, str | None]] = {
+    "deepseek": {
+        "label": "DeepSeek",
+        "default_model": "deepseek-chat",
+        "base_url": "https://api.deepseek.com/v1",
+        "api_key_env": "DEEPSEEK_API_KEY",
+        "protocol": "openai",
+    },
+    "openai": {
+        "label": "OpenAI",
+        "default_model": "gpt-4o-mini",
+        "base_url": None,
+        "api_key_env": "OPENAI_API_KEY",
+        "protocol": "openai",
+    },
+    "anthropic": {
+        "label": "Anthropic Claude",
+        "default_model": "claude-sonnet-4-20250514",
+        "base_url": None,
+        "api_key_env": "ANTHROPIC_API_KEY",
+        "protocol": "anthropic",
+    },
+    "gemini": {
+        "label": "Google Gemini",
+        "default_model": "gemini-2.5-flash",
+        "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+        "api_key_env": "GEMINI_API_KEY",
+        "protocol": "openai",
+    },
+    "openrouter": {
+        "label": "OpenRouter",
+        "default_model": "anthropic/claude-sonnet-4",
+        "base_url": "https://openrouter.ai/api/v1",
+        "api_key_env": "OPENROUTER_API_KEY",
+        "protocol": "openai",
+    },
+    "grok": {
+        "label": "xAI Grok",
+        "default_model": "grok-3-mini",
+        "base_url": "https://api.x.ai/v1",
+        "api_key_env": "XAI_API_KEY",
+        "protocol": "openai",
+    },
+    "qwen": {
+        "label": "Alibaba Qwen (通义千问)",
+        "default_model": "qwen-plus",
+        "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        "api_key_env": "DASHSCOPE_API_KEY",
+        "protocol": "openai",
+    },
+    "kimi": {
+        "label": "Moonshot Kimi",
+        "default_model": "moonshot-v1-8k",
+        "base_url": "https://api.moonshot.cn/v1",
+        "api_key_env": "MOONSHOT_API_KEY",
+        "protocol": "openai",
+    },
+    "glm": {
+        "label": "Zhipu GLM (智谱)",
+        "default_model": "glm-4-flash",
+        "base_url": "https://open.bigmodel.cn/api/paas/v4",
+        "api_key_env": "ZHIPUAI_API_KEY",
+        "protocol": "openai",
+    },
+    "ollama": {
+        "label": "Ollama (Local)",
+        "default_model": "llama3.2",
+        "base_url": "http://localhost:11434/v1",
+        "api_key_env": "OLLAMA_API_KEY",
+        "protocol": "ollama",
+    },
 }
 
-ROLES = ("planner", "researcher", "writer", "critic")
+DEFAULT_MODELS = {
+    name: str(spec["default_model"]) for name, spec in BUILTIN_PROVIDERS.items()
+}
+
+ROLES = (
+    "planner",
+    "researcher",
+    "writer",
+    "fact_checker",
+    "critic",
+    "translator",
+)
 
 # Substrings (lowercased) that mark an error as a rate-limit or
 # context-length failure — the two cases worth handing off to a fallback
@@ -166,28 +248,22 @@ def get_llm(
     provider: str | None = None,
     temperature: float = 0.0,
     custom_providers: dict | None = None,
-) -> ChatOpenAI:
+    api_key: str | None = None,
+    base_url: str | None = None,
+) -> ChatOpenAI | ChatAnthropic:
     """Build a chat model for the requested provider.
 
     Resolution order for the model name: the ``model`` argument, then the
-    ``LLM_MODEL`` env var, then the provider default. The provider is the
-    ``provider`` argument, else ``LLM_PROVIDER`` (default ``deepseek``).
-
-    Besides the built-ins (``deepseek``, ``openai``), any provider name
-    defined in ``custom_providers`` (the ``custom_providers:`` section
-    of config.yaml) is accepted: the client is built against that
-    entry's ``base_url`` with the key read from its ``api_key_env``.
-
-    Raises:
-        ValueError: if the provider is unknown, no model is configured
-            for a custom provider, or its API key is missing.
+    ``LLM_MODEL`` env var, then ``<PROVIDER>_MODEL``, then the provider
+    default. The provider is the ``provider`` argument, else
+    ``LLM_PROVIDER`` (default ``deepseek``).
     """
     resolved_provider = (provider or os.getenv("LLM_PROVIDER", "deepseek")).lower()
     custom_entry = resolve_custom_provider(resolved_provider, custom_providers)
     if resolved_provider not in DEFAULT_MODELS and custom_entry is None:
         raise ValueError(
             f"Unknown LLM provider: {resolved_provider!r} "
-            "(expected 'deepseek', 'openai', or a provider defined in "
+            "(expected a built-in provider or one defined in "
             "config.yaml under custom_providers)"
         )
 
@@ -206,35 +282,63 @@ def get_llm(
                 "(agents:/models:/fallback:/escalation:) or with the "
                 "LLM_MODEL env var."
             )
+        if api_key is not None or base_url is not None:
+            effective_base = base_url or str(custom_entry.get("base_url") or "")
+            effective_key = api_key or os.getenv(str(custom_entry.get("api_key_env") or ""))
+            if not effective_base or not effective_key:
+                raise ValueError(
+                    f"Custom provider {resolved_provider!r} requires base_url and api_key."
+                )
+            return ChatOpenAI(
+                model=resolved_model,
+                api_key=effective_key,
+                base_url=effective_base,
+                temperature=temperature,
+            )
         return _build_custom_llm(
             resolved_provider, resolved_model, temperature, custom_entry
         )
 
-    if resolved_provider == "deepseek":
-        api_key = os.getenv("DEEPSEEK_API_KEY")
-        if not api_key:
-            raise ValueError(
-                "DEEPSEEK_API_KEY is not set. Copy .env.example to .env "
-                "and fill in your DeepSeek key, or set LLM_PROVIDER=openai."
-            )
+    spec = BUILTIN_PROVIDERS[resolved_provider]
+    protocol = spec["protocol"]
+    if protocol == "ollama":
+        effective_base = (
+            base_url or os.getenv("OLLAMA_BASE_URL") or str(spec["base_url"])
+        )
+        effective_key = api_key or os.getenv("OLLAMA_API_KEY") or "ollama"
         return ChatOpenAI(
             model=resolved_model,
-            api_key=api_key,
-            base_url="https://api.deepseek.com/v1",
+            api_key=effective_key,
+            base_url=effective_base,
             temperature=temperature,
         )
 
-    api_key = os.getenv("OPENAI_API_KEY")
-    if not api_key:
+    key_env = str(spec["api_key_env"])
+    effective_key = api_key or os.getenv(key_env)
+    if not effective_key:
         raise ValueError(
-            "OPENAI_API_KEY is not set. Copy .env.example to .env "
-            "and fill in your OpenAI key, or set LLM_PROVIDER=deepseek."
+            f"{key_env} is not set. Copy .env.example to .env and fill in "
+            f"your {spec['label']} key."
         )
-    return ChatOpenAI(
-        model=resolved_model,
-        api_key=api_key,
-        temperature=temperature,
-    )
+    if protocol == "anthropic":
+        kwargs: dict[str, Any] = {
+            "model": resolved_model,
+            "api_key": effective_key,
+            "temperature": temperature,
+        }
+        if base_url:
+            kwargs["base_url"] = base_url
+        return ChatAnthropic(**kwargs)
+
+    effective_base = base_url or spec["base_url"]
+    openai_kwargs: dict[str, Any] = {
+        "model": resolved_model,
+        "api_key": effective_key,
+        "temperature": temperature,
+    }
+    if effective_base:
+        openai_kwargs["base_url"] = effective_base
+    return ChatOpenAI(**openai_kwargs)
 
 
 def resolve_role_model(

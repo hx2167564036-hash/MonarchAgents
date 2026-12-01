@@ -22,6 +22,8 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
 ]
 dependencies = [
+    "fastapi>=0.115",
+    "langchain-anthropic>=0.3",
     "langgraph>=0.2",
     "langgraph-checkpoint-sqlite>=3.0",
     "langchain-core>=0.3",
@@ -30,6 +32,7 @@ dependencies = [
     "python-dotenv>=1.0",
     "pyyaml>=6.0",
     "requests>=2.32",
+    "uvicorn>=0.30",
 ]
 
 [project.optional-dependencies]
@@ -40,6 +43,7 @@ dev = [
 
 [project.scripts]
 researchcrew = "researchcrew.main:main"
+researchcrew-web = "researchcrew.web:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/researchcrew"]

@@ -2,7 +2,7 @@
 # Override any of these from the CLI (`--config path/to/config.yaml`) or
 # with environment variables (see .env.example).
 
-# LLM provider: "deepseek" or "openai". Env var LLM_PROVIDER wins.
+# LLM provider: "deepseek", "openai", or "ollama" (local). Env var LLM_PROVIDER wins.
 # This is the fallback default for any agent role without its own entry
 # in `agents:` below.
 provider: deepseek
@@ -99,6 +99,13 @@ models:
     model: deepseek-v4-pro
     cost: 3
     best_for: [deep_reasoning, analysis, writing]
+  # Local Ollama model example (cost: 0 = free/local, preferred by --mode eco
+  # when uncommented and Ollama is running locally):
+  # ollama-llama3:
+  #   provider: ollama
+  #   model: llama3.2
+  #   cost: 0
+  #   best_for: [fact_lookup, general]
 
 # Fallback model ("handoff"): when an LLM call fails with a rate-limit or
 # context-length error, the same prompt is re-issued once to this model

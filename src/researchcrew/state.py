@@ -29,6 +29,9 @@ class SubTask(TypedDict):
     # ``models:`` registry), or "" when routing did not happen — the
     # Researcher then uses the role's normal model.
     assigned_model: str
+    # Optional task-specific persona/title assigned by the Coordinator
+    # (e.g. "Security Auditor"); empty = use default Researcher role.
+    assigned_role: NotRequired[str]
 
 
 class Finding(TypedDict):
@@ -60,6 +63,8 @@ class ResearchState(TypedDict):
 
     # The user's research question.
     question: str
+    # Coordinator's organized requirement brief and division-of-labor note.
+    brief: NotRequired[str]
     # The Planner's decomposition of the question.
     plan: list[SubTask]
     # Payload delivered to a single Researcher instance via Send (fan-out).
@@ -85,3 +90,7 @@ class ResearchState(TypedDict):
     # The Critic's request that the next revision be written by a
     # stronger model (set by critic_node, consumed by writer_node).
     escalate_writer: bool
+    # Optional Fact-checker report (populated when fact_check is enabled).
+    fact_check: NotRequired[str]
+    # Optional target language for the Translator node (empty = no translation).
+    target_language: NotRequired[str]

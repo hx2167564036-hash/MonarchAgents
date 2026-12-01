@@ -21,7 +21,7 @@ all, so existing users see no change unless they opt into a mode.
 
 from __future__ import annotations
 
-from .llm import ROLES
+CORE_ROLES = ("planner", "researcher", "writer", "critic")
 
 MODE_NAMES = ["eco", "balanced", "quality"]
 DEFAULT_MODE = "balanced"
@@ -83,14 +83,14 @@ def get_mode(name: str) -> dict:
 
 
 def _pool_cost(entry: object) -> int:
-    """A model-pool entry's cost tier (1-3), defaulting to 2 on bad data."""
+    """A model-pool entry's cost tier (0-3; 0 = free/local), defaulting to 2."""
     if not isinstance(entry, dict):
         return 2
     try:
         cost = int(entry.get("cost", 2))
     except (TypeError, ValueError):
         return 2
-    return max(1, min(3, cost))
+    return max(0, min(3, cost))
 
 
 def _cheapest_key(models_pool: dict) -> str | None:
@@ -157,7 +157,12 @@ def resolve_model_overrides(
             "provider": str(entry["provider"]),
             "model": str(entry["model"]),
         }
-        return {role: dict(override) for role in ROLES}
+        roles = list(CORE_ROLES)
+        if isinstance(agents_config, dict):
+            for role in agents_config:
+                if role not in roles:
+                    roles.append(role)
+        return {role: dict(override) for role in roles}
     key = _strongest_key(models_pool)
     if key is None:
         return {}

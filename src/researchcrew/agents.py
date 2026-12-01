@@ -64,6 +64,12 @@ class PlanItem(BaseModel):
         "documented taxonomy: fact_lookup, general, analysis, "
         "deep_reasoning, writing, multilingual)",
     )
+    assigned_role: str = Field(
+        default="",
+        description="Optional tailored role title for this sub-task "
+        "(e.g. 'Architecture Analyst', 'Security Auditor'); leave empty "
+        "to use the default Researcher role.",
+    )
 
     @field_validator("difficulty", mode="before")
     @classmethod
@@ -91,6 +97,11 @@ class PlanItem(BaseModel):
 class Plan(BaseModel):
     """The Planner's decomposition of the research question."""
 
+    brief: str = Field(
+        default="",
+        description="1-2 sentence organized requirement brief and division-of-labor "
+        "summary from the Coordinator to the team.",
+    )
     subtasks: list[PlanItem] = Field(
         description="The sub-tasks (count set by the run mode)"
     )
@@ -116,6 +127,23 @@ class Critique(BaseModel):
     )
 
 
+class FactCheckResult(BaseModel):
+    """Structured output from the Fact-checker."""
+
+    verified_claims: list[str] = Field(
+        default_factory=list,
+        description="Key claims in the draft directly supported by the findings.",
+    )
+    unsupported_claims: list[str] = Field(
+        default_factory=list,
+        description="Claims, numbers, or citations in the draft not supported by findings.",
+    )
+    summary: str = Field(
+        default="",
+        description="Brief overall fact-check verdict.",
+    )
+
+
 class EscalationJudgment(BaseModel):
     """Whether a step should be redone by a stronger model."""
 
@@ -126,10 +154,14 @@ class EscalationJudgment(BaseModel):
     reason: str = Field(description="One sentence explaining the verdict")
 
 
-PLANNER_PROMPT = """You are the Planner of a research team. Break the user's \
-research question into {count_phrase} that together answer it. \
-Each sub-task needs a clear title, a web search query, and a one-sentence \
-description of what it should find out. Cover different angles and avoid \
+PLANNER_PROMPT = """You are the Team Coordinator (Lead) of a multi-agent \
+research team. First organize the user's request into a concise 1-2 sentence \
+`brief` explaining the goal and division of labor. Then break the request \
+into {count_phrase} that together answer it. Each sub-task needs a clear \
+title, a web search query, a one-sentence description of what it should find \
+out, and optionally an `assigned_role` (a tailored specialist title for the \
+worker on this sub-task, e.g. "Benchmark Analyst" or "Architecture Reviewer", \
+or empty for the default Researcher role). Cover different angles and avoid \
 overlap between sub-tasks.
 
 For each sub-task also judge its difficulty (easy, medium, or hard) and \
@@ -185,8 +217,30 @@ Research question: {question}
 
 Findings:
 {findings}
+{fact_check_block}
+Draft:
+{draft}"""
+
+FACT_CHECKER_PROMPT = """You are the Fact-checker of a research team. Verify \
+every factual claim, number, and source attribution in the draft below \
+strictly against the retrieved findings. Flag any unsupported, exaggerated, \
+or contradicted claims.
+
+Findings:
+{findings}
 
 Draft:
+{draft}"""
+
+TRANSLATOR_PROMPT = """You are the Translator of a research team. Translate \
+the Markdown research report below into {target_language}.
+
+Rules:
+- Preserve all Markdown headings, tables, bullet lists, and code blocks.
+- Keep all source URLs, identifiers, and model/product names accurate and intact.
+- Do not add, remove, or alter factual claims.
+
+Report:
 {draft}"""
 
 
@@ -325,6 +379,18 @@ def _usage_record(
     )
 
 
+def _emit_activity(kind: str, role: str, **payload: Any) -> None:
+    """Emit a real-time custom stream event when running inside LangGraph."""
+    try:
+        from langgraph.config import get_stream_writer
+
+        writer = get_stream_writer()
+        if callable(writer):
+            writer({"kind": kind, "role": role, **payload})
+    except Exception:
+        pass
+
+
 def planner_node(state: ResearchState, app_config: dict | None = None) -> dict:
     """Decompose the question into sub-tasks, and route each one to a model.
 
@@ -335,6 +401,13 @@ def planner_node(state: ResearchState, app_config: dict | None = None) -> dict:
     model fits, the sub-task falls back to the researcher's role model.
     """
     started = time.perf_counter()
+    p_provider, p_model = resolve_role_model("planner", app_config)
+    _emit_activity(
+        "agent_start",
+        "planner",
+        model=f"{p_provider}/{p_model}",
+        detail=f"Organizing requirements: {state['question'][:80]}",
+    )
     llm = get_llm_for_role("planner", app_config)
     max_subtasks = _max_subtasks(app_config)
     plan = invoke_with_fallback(
@@ -364,12 +437,23 @@ def planner_node(state: ResearchState, app_config: dict | None = None) -> dict:
             "difficulty": item.difficulty,
             "needs": list(item.needs),
             "assigned_model": "",
+            "assigned_role": item.assigned_role.strip(),
         }
         subtask["assigned_model"] = route_subtask(
             subtask, models, researcher_model
         )
         subtasks.append(subtask)
+        _emit_activity(
+            "dispatch",
+            "planner",
+            to_role="researcher",
+            subtask_id=subtask["id"],
+            persona=subtask["assigned_role"] or "Researcher",
+            model=subtask["assigned_model"] or researcher_model,
+            detail=f"{subtask['id']}: {subtask['title']}",
+        )
     return {
+        "brief": plan.brief.strip(),
         "plan": subtasks,
         "usage": [
             _usage_record("planner", app_config, time.perf_counter() - started, plan)
@@ -395,21 +479,59 @@ def researcher_node(state: ResearchState, app_config: dict | None = None) -> dic
     """
     started = time.perf_counter()
     subtask = state["subtask"]
+    subtask_id = subtask["id"]
+    persona = subtask.get("assigned_role") or "Researcher"
+    assigned_key = subtask.get("assigned_model") or ""
+    routed = resolve_model_by_key(assigned_key, app_config) if assigned_key else None
+    r_provider, r_model = routed or resolve_role_model("researcher", app_config)
+    _emit_activity(
+        "agent_start",
+        "researcher",
+        subtask_id=subtask_id,
+        persona=persona,
+        model=f"{r_provider}/{r_model}",
+        detail=f"Searching: {subtask['query']}",
+    )
+    _emit_activity(
+        "tool_call",
+        "researcher",
+        subtask_id=subtask_id,
+        tool="web_search",
+        detail=subtask["query"],
+    )
     results = search_web(subtask["query"], max_results=_search_max_results())
     if not results:
-        # The search source is flaky (DuckDuckGo sometimes returns
-        # nothing at all); retry once with a simpler query before giving
-        # up, so one empty response does not starve the whole sub-task.
         retry_query = _simplified_query(subtask)
         if retry_query:
             print(
                 f"Search returned no results for {subtask['id']}, "
                 "retrying with a simpler query..."
             )
+            _emit_activity(
+                "tool_call",
+                "researcher",
+                subtask_id=subtask_id,
+                tool="web_search (retry)",
+                detail=retry_query,
+            )
             results = search_web(retry_query, max_results=_search_max_results())
+    _emit_activity(
+        "tool_result",
+        "researcher",
+        subtask_id=subtask_id,
+        tool="web_search",
+        detail=f"{len(results)} results",
+    )
 
     evidence_parts: list[str] = []
     for result in results[: _fetch_top_n()]:
+        _emit_activity(
+            "tool_call",
+            "researcher",
+            subtask_id=subtask_id,
+            tool="fetch_url",
+            detail=result["url"],
+        )
         try:
             page_text = fetch_url(result["url"], max_chars=_fetch_max_chars())
         except Exception:
@@ -539,6 +661,13 @@ def writer_node(state: ResearchState, app_config: dict | None = None) -> dict:
     normal model is used and the flag is left untouched.
     """
     started = time.perf_counter()
+    w_provider, w_model = resolve_role_model("writer", app_config)
+    _emit_activity(
+        "agent_start",
+        "writer",
+        model=f"{w_provider}/{w_model}",
+        detail="Synthesizing findings into Markdown report...",
+    )
     findings_text = "\n\n".join(
         f"### {finding['subtask_title']}\n{finding['summary']}\n"
         f"Sources: {', '.join(finding['sources']) or 'none'}"
@@ -599,10 +728,21 @@ def writer_node(state: ResearchState, app_config: dict | None = None) -> dict:
 def critic_node(state: ResearchState, app_config: dict | None = None) -> dict:
     """Review the draft; request a revision round unless the budget is spent."""
     started = time.perf_counter()
+    c_provider, c_model = resolve_role_model("critic", app_config)
+    _emit_activity(
+        "agent_start",
+        "critic",
+        model=f"{c_provider}/{c_model}",
+        detail="Reviewing draft against retrieved evidence...",
+    )
     llm = get_llm_for_role("critic", app_config)
     findings_text = "\n\n".join(
         f"### {finding['subtask_title']}\n{finding['summary']}"
         for finding in state.get("findings", [])
+    )
+    fact_check = (state.get("fact_check") or "").strip()
+    fact_check_block = (
+        f"\nFact-checker report:\n{fact_check}\n" if fact_check else ""
     )
     critique = invoke_with_fallback(
         llm,
@@ -610,6 +750,7 @@ def critic_node(state: ResearchState, app_config: dict | None = None) -> dict:
             CRITIC_PROMPT.format(
                 question=state["question"],
                 findings=findings_text or "(no findings yet)",
+                fact_check_block=fact_check_block,
                 draft=state.get("draft", ""),
             )
         ),
@@ -640,6 +781,94 @@ def critic_node(state: ResearchState, app_config: dict | None = None) -> dict:
         "usage": [
             _usage_record(
                 "critic", app_config, time.perf_counter() - started, critique
+            )
+        ],
+    }
+
+
+def fact_checker_node(
+    state: ResearchState, app_config: dict | None = None
+) -> dict:
+    """Verify claims in the draft against the retrieved findings."""
+    started = time.perf_counter()
+    f_provider, f_model = resolve_role_model("fact_checker", app_config)
+    _emit_activity(
+        "agent_start",
+        "fact_checker",
+        model=f"{f_provider}/{f_model}",
+        detail="Auditing factual claims against sources...",
+    )
+    llm = get_llm_for_role("fact_checker", app_config)
+    findings_text = "\n\n".join(
+        f"### {finding['subtask_title']}\n{finding['summary']}"
+        for finding in state.get("findings", [])
+    )
+    result = invoke_with_fallback(
+        llm,
+        lambda m: m.with_structured_output(FactCheckResult).invoke(
+            FACT_CHECKER_PROMPT.format(
+                findings=findings_text or "(no findings yet)",
+                draft=state.get("draft", ""),
+            )
+        ),
+        fallback=_fallback_config(app_config),
+        custom_providers=_custom_providers(app_config),
+    )
+    lines: list[str] = []
+    if result.summary:
+        lines.append(f"Verdict: {result.summary}")
+    for claim in result.unsupported_claims:
+        lines.append(f"- Unsupported: {claim}")
+    if not result.unsupported_claims and not result.summary:
+        lines.append(
+            f"Verified {len(result.verified_claims)} claims; no unsupported claims found."
+        )
+    return {
+        "fact_check": "\n".join(lines),
+        "usage": [
+            _usage_record(
+                "fact_checker", app_config, time.perf_counter() - started, result
+            )
+        ],
+    }
+
+
+def translator_node(
+    state: ResearchState, app_config: dict | None = None
+) -> dict:
+    """Translate the approved Markdown report into ``target_language``."""
+    target_language = (
+        state.get("target_language")
+        or (app_config or {}).get("target_language")
+        or ""
+    ).strip()
+    if not target_language:
+        return {}
+    started = time.perf_counter()
+    t_provider, t_model = resolve_role_model("translator", app_config)
+    _emit_activity(
+        "agent_start",
+        "translator",
+        model=f"{t_provider}/{t_model}",
+        detail=f"Translating report into {target_language}...",
+    )
+    llm = get_llm_for_role("translator", app_config)
+    translated = invoke_with_fallback(
+        llm,
+        lambda m: m.invoke(
+            TRANSLATOR_PROMPT.format(
+                target_language=target_language,
+                draft=state.get("draft", ""),
+            )
+        ),
+        fallback=_fallback_config(app_config),
+        custom_providers=_custom_providers(app_config),
+    )
+    return {
+        "draft": str(translated.content),
+        "usage": [
+            _usage_record(
+                "translator", app_config, time.perf_counter() - started, translated
             )
         ],
     }

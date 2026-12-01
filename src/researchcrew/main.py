@@ -32,7 +32,14 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from .graph import build_graph
 from .modes import DEFAULT_MODE, MODE_NAMES, get_mode, resolve_model_overrides
 
-ROLE_ORDER = ["planner", "researcher", "writer", "critic"]
+ROLE_ORDER = [
+    "planner",
+    "researcher",
+    "writer",
+    "fact_checker",
+    "critic",
+    "translator",
+]
 
 
 def load_config(path: str | None) -> dict:
@@ -225,6 +232,9 @@ def _run_with_progress(
                 if not announced_writing:
                     print("Writing draft...")
                     announced_writing = True
+            elif node == "fact_checker":
+                state["fact_check"] = node_update.get("fact_check", "")
+                print("Fact-checking draft...")
             elif node == "critic":
                 state["critique"] = node_update.get("critique", "")
                 state["needs_revision"] = node_update.get("needs_revision", False)
@@ -239,6 +249,9 @@ def _run_with_progress(
                     announced_writing = True
                 else:
                     print("Critique: approved, no further revision needed.")
+            elif node == "translator":
+                state["draft"] = node_update.get("draft", state.get("draft", ""))
+                print("Translating final report...")
     print("Done.")
     return state
 
@@ -270,7 +283,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--provider",
         default=None,
-        choices=["deepseek", "openai"],
+        choices=["deepseek", "openai", "ollama"],
         help="LLM provider (overrides config and LLM_PROVIDER)",
     )
     parser.add_argument(
@@ -287,6 +300,17 @@ def main(argv: list[str] | None = None) -> int:
         metavar="RUN-ID",
         help="Resume a previous run from runs/<RUN-ID>.sqlite",
     )
+    parser.add_argument(
+        "--fact-check",
+        action="store_true",
+        help="Enable the Fact-checker agent between Writer and Critic",
+    )
+    parser.add_argument(
+        "--lang",
+        default=None,
+        metavar="LANG",
+        help="Translate the approved report into LANG (e.g. Chinese, Japanese)",
+    )
     args = parser.parse_args(argv)
 
     if args.resume and args.question:
@@ -299,6 +323,10 @@ def main(argv: list[str] | None = None) -> int:
     _apply_config_to_env(config)
     if args.provider:
         os.environ["LLM_PROVIDER"] = args.provider
+    if args.fact_check:
+        config["fact_check"] = True
+    if args.lang:
+        config["target_language"] = args.lang
     max_revisions = int(config.get("max_revisions", 2))
     print(f"Mode: {args.mode} ({mode['chinese_name']})")
 

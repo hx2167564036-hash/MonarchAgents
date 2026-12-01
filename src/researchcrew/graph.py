@@ -25,7 +25,14 @@ from typing import Any
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
-from .agents import critic_node, planner_node, researcher_node, writer_node
+from .agents import (
+    critic_node,
+    fact_checker_node,
+    planner_node,
+    researcher_node,
+    translator_node,
+    writer_node,
+)
 from .state import ResearchState
 
 
@@ -56,21 +63,37 @@ def build_graph(
         interrupt_before: node names to pause before (used by tests to
             prove a run can be stopped mid-flight and resumed).
     """
+    cfg = config or {}
+    use_fact_checker = bool(cfg.get("fact_check"))
+    use_translator = bool((cfg.get("target_language") or "").strip())
+
     graph = StateGraph(ResearchState)
     graph.add_node("planner", partial(planner_node, app_config=config))
     graph.add_node("researcher", partial(researcher_node, app_config=config))
     graph.add_node("writer", partial(writer_node, app_config=config))
     graph.add_node("critic", partial(critic_node, app_config=config))
+    if use_fact_checker:
+        graph.add_node("fact_checker", partial(fact_checker_node, app_config=config))
+    if use_translator:
+        graph.add_node("translator", partial(translator_node, app_config=config))
 
     graph.add_edge(START, "planner")
     graph.add_conditional_edges("planner", _fan_out_to_researchers, ["researcher"])
     graph.add_edge("researcher", "writer")
-    graph.add_edge("writer", "critic")
+    if use_fact_checker:
+        graph.add_edge("writer", "fact_checker")
+        graph.add_edge("fact_checker", "critic")
+    else:
+        graph.add_edge("writer", "critic")
+
+    finish_target = "translator" if use_translator else END
     graph.add_conditional_edges(
         "critic",
         _decide_after_critique,
-        {"revise": "writer", "finish": END},
+        {"revise": "writer", "finish": finish_target},
     )
+    if use_translator:
+        graph.add_edge("translator", END)
     return graph.compile(
         checkpointer=checkpointer, interrupt_before=interrupt_before
     )

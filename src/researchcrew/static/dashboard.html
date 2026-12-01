@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ResearchCrew — Multi-Model Team Workspace</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --bg-elev: #111827;
+      --bg-card: #161f30;
+      --border: #253047;
+      --text: #e6edf7;
+      --text-muted: #93a4be;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.14);
+      --purple: #c084fc;
+      --purple-soft: rgba(192, 132, 252, 0.14);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    [data-theme="light"] {
+      --bg: #f4f6fb;
+      --bg-elev: #ffffff;
+      --bg-card: #ffffff;
+      --border: #dce3ef;
+      --text: #0f172a;
+      --text-muted: #55657e;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.1);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.1);
+      --red: #dc2626;
+      --red-soft: rgba(220, 38, 38, 0.1);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.1);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 14px;
+    }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 700; }
+    .brand p { margin: 0; font-size: 12px; color: var(--text-muted); }
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+    .lang-group { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .lang-btn {
+      border: none; background: var(--bg-card); color: var(--text-muted);
+      padding: 5px 9px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .lang-btn.active { background: var(--accent-soft); color: var(--accent); }
+
+    .shell { display: flex; flex: 1; min-height: 0; }
+    aside {
+      width: 270px;
+      background: var(--bg-elev);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      gap: 10px;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+    .sidebar-section {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--text-muted); margin-top: 8px;
+    }
+    .proj-item {
+      border: 1px solid transparent;
+      border-radius: 9px;
+      padding: 9px 11px;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .proj-item:hover { background: var(--bg-card); border-color: var(--border); }
+    .proj-item.active { background: var(--accent-soft); border-color: var(--accent); }
+    .proj-name { font-size: 13px; font-weight: 600; }
+    .proj-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    main { flex: 1; overflow-y: auto; padding: 22px 28px 48px; }
+    .container { max-width: 1020px; margin: 0 auto; }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .onboarding {
+      text-align: center;
+      padding: 40px 24px;
+    }
+    .steps-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+      margin: 24px 0; text-align: left;
+    }
+    @media (max-width: 820px) {
+      .shell { flex-direction: column; }
+      aside { width: 100%; border-right: none; border-bottom: 1px solid var(--border); max-height: 220px; }
+      .steps-grid { grid-template-columns: 1fr; }
+    }
+    .step-card {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px;
+    }
+    .step-num {
+      display: inline-grid; place-items: center; width: 24px; height: 24px;
+      border-radius: 999px; background: var(--accent-soft); color: var(--accent);
+      font-size: 12px; font-weight: 700; margin-bottom: 8px;
+    }
+
+    textarea, input[type="text"], select {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; font-family: var(--sans); font-size: 14px;
+    }
+    textarea { min-height: 76px; resize: vertical; }
+
+    .team-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      justify-content: space-between;
+    }
+    .team-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 999px; padding: 3px 10px; font-size: 12px;
+    }
+    .chip strong { color: var(--accent); font-weight: 600; }
+
+    .badge {
+      display: inline-flex; align-items: center; padding: 2px 8px;
+      border-radius: 999px; font-size: 11px; font-weight: 700; font-family: var(--mono);
+    }
+    .badge-completed { background: var(--green-soft); color: var(--green); }
+    .badge-running { background: var(--accent-soft); color: var(--accent); }
+    .badge-failed { background: var(--red-soft); color: var(--red); }
+    .badge-interrupted { background: var(--amber-soft); color: var(--amber); }
+    .badge-neutral { background: var(--bg); color: var(--text-muted); border: 1px solid var(--border); }
+
+    .progress-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px;
+    }
+    .p-step {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 12px; transition: border-color 0.2s;
+    }
+    .p-step.working { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-soft); }
+    .p-step.done { border-color: var(--green); }
+    .p-step .role { font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .p-step .model { color: var(--text-muted); font-family: var(--mono); font-size: 11px; margin-top: 2px; }
+    .p-step .activity { color: var(--accent); font-size: 11px; margin-top: 5px; word-break: break-word; }
+    .dot-pulse {
+      display: inline-block; width: 8px; height: 8px; border-radius: 999px;
+      background: var(--accent); animation: rc-pulse 1.1s infinite ease-in-out;
+    }
+    @keyframes rc-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.8); } }
+    .brief-box {
+      background: var(--accent-soft); border: 1px solid var(--accent);
+      border-radius: 10px; padding: 10px 14px; font-size: 13px; margin-bottom: 12px;
+    }
+    .feed-list {
+      max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+      margin-bottom: 12px; font-size: 12px;
+    }
+    .feed-item { display: flex; gap: 8px; align-items: baseline; }
+    .feed-tag { font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; flex-shrink: 0; }
+    .feed-dispatch { background: var(--purple-soft); color: var(--purple); }
+    .feed-tool { background: var(--amber-soft); color: var(--amber); }
+    .feed-agent { background: var(--accent-soft); color: var(--accent); }
+    .feed-done { background: var(--green-soft); color: var(--green); }
+
+    .subtabs { display: flex; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .subtab {
+      border: none; background: transparent; color: var(--text-muted);
+      font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px 10px; border-radius: 6px;
+    }
+    .subtab.active { background: var(--accent-soft); color: var(--accent); }
+
+    .report-body {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 18px 22px; overflow-x: auto;
+    }
+    .report-body h1 { font-size: 20px; border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 0; }
+    .report-body h2 { font-size: 16px; margin-top: 1.1em; }
+    .report-body code { font-family: var(--mono); background: var(--bg-card); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+    .report-body pre { background: var(--bg-card); padding: 12px; border-radius: 8px; overflow-x: auto; }
+    .report-body a { color: var(--accent); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; }
+    th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--text-muted); font-size: 12px; }
+    td.num, th.num { text-align: right; font-family: var(--mono); }
+
+    .log-box {
+      font-family: var(--mono); font-size: 12px; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+      max-height: 240px; overflow-y: auto; white-space: pre-wrap;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6);
+      display: none; place-items: center; z-index: 50; padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 22px; width: 100%; max-width: 560px;
+      max-height: 90vh; overflow-y: auto;
+    }
+    .role-row {
+      display: grid; grid-template-columns: 120px 1fr; gap: 10px;
+      align-items: center; margin-bottom: 10px;
+    }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-logo">RC</div>
+      <div>
+        <h1>ResearchCrew</h1>
+        <p id="t-tagline">Use many models as one team — switch without losing context</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-sm" id="connect-ai-btn">+ Connect AI</button>
+      <div class="lang-group" id="ui-lang-group">
+        <button class="lang-btn" data-lang="zh">中文</button>
+        <button class="lang-btn" data-lang="en">EN</button>
+        <button class="lang-btn" data-lang="ja">日本語</button>
+        <button class="lang-btn" data-lang="es">ES</button>
+      </div>
+      <button class="btn btn-sm" id="theme-toggle">Theme</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside>
+      <button class="btn btn-primary" id="new-project-btn" style="width:100%;">+ New Project</button>
+      <div class="sidebar-section" id="t-projects-label">Projects</div>
+      <div id="projects-list"></div>
+      <div class="sidebar-section" id="t-other-label">Other Sessions</div>
+      <div class="proj-item" id="cli-bucket-btn">
+        <div class="proj-name" id="t-cli-runs">CLI / Unassigned</div>
+        <div class="proj-meta" id="cli-count">0 runs</div>
+      </div>
+      <div style="margin-top:auto; padding-top:10px; border-top:1px solid var(--border);">
+        <button class="btn" id="open-compare-btn" style="width:100%;">Compare Runs</button>
+      </div>
+    </aside>
+
+    <main>
+      <div class="container" id="main-area"></div>
+    </main>
+  </div>
+
+  <!-- CONNECT AI MODAL -->
+  <div class="modal-backdrop" id="connect-modal">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 id="c-title" style="margin:0; font-size:18px;">Connect AI Model</h2>
+        <span id="c-status-badge" class="badge badge-neutral">—</span>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="font-size:12px; color:var(--text-muted);" id="c-lbl-provider">Provider</label>
+        <select id="c-provider"></select>
+      </div>
+      <div id="c-custom-name-wrap" style="margin-bottom:10px; display:none;">
+        <label style="font-size:12px; color:var(--text-muted);" id="c-lbl-custom-name">Custom Provider ID</label>
+        <input type="text" id="c-custom-name" placeholder="e.g. my-relay" />
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="font-size:12px; color:var(--text-muted);" id="c-lbl-model">Model</label>
+        <input type="text" id="c-model" placeholder="e.g. claude-sonnet-4-20250514" />
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="font-size:12px; color:var(--text-muted);" id="c-lbl-url">Base URL (optional for OpenAI / Anthropic)</label>
+        <input type="text" id="c-url" placeholder="https://..." />
+      </div>
+      <div style="margin-bottom:12px;">
+        <label style="font-size:12px; color:var(--text-muted);" id="c-lbl-key">API Key (stored locally in .env)</label>
+        <input type="password" id="c-key" placeholder="sk-..." style="width:100%; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:10px 12px; font-size:14px;" />
+      </div>
+      <div id="c-test-result" style="font-size:12px; margin-bottom:12px; min-height:18px;"></div>
+      <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+        <button class="btn" id="c-test-btn">Test Connection</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" id="c-cancel-btn">Cancel</button>
+          <button class="btn btn-primary" id="c-save-btn">Save & Add Model</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROJECT MODAL -->
+  <div class="modal-backdrop" id="project-modal">
+    <div class="modal">
+      <h2 id="modal-title" style="margin-top:0; font-size:18px;">Create Project</h2>
+      <div style="margin-bottom:12px;">
+        <label style="font-size:12px; color:var(--text-muted);" id="t-proj-name">Project Name</label>
+        <input type="text" id="m-name" placeholder="e.g. Multi-Agent LLM Research" />
+      </div>
+      <div style="margin-bottom:12px;">
+        <label style="font-size:12px; color:var(--text-muted);" id="t-preset-mode">Preset Mode</label>
+        <select id="m-mode"></select>
+      </div>
+      <div style="margin-bottom:14px;">
+        <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:8px;" id="t-ai-team">AI Team Members (Assign models per role)</label>
+        <div id="m-roles"></div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn" id="m-cancel">Cancel</button>
+        <button class="btn btn-primary" id="m-save">Save Project</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const I18N = {
+      zh: {
+        tagline: "把多个 AI 模型当成一个团队，在一个隔离项目里协同工作",
+        newProject: "+ 新建项目",
+        projects: "项目工作区",
+        other: "其他会话",
+        cliRuns: "CLI / 未归类运行",
+        compare: "对比运行结果",
+        welcomeTitle: "欢迎使用 ResearchCrew",
+        welcomeSub: "只需 3 步，让多个 AI 模型在同一项目上下文中协同研究：",
+        s1t: "1. 创建项目", s1d: "每个项目拥有独立的会话历史与团队配置，互不干扰。",
+        s2t: "2. 拉入 AI 团队", s2d: "为规划、检索、撰稿、审稿、核查、翻译分别挑选最合适的模型。",
+        s3t: "3. 提问并协同交付", s3d: "实时查看各 AI 分工进度，生成带来源的报告并随时断点续跑。",
+        createFirst: "+ 创建第一个项目",
+        editTeam: "调整 AI 团队",
+        askPlaceholder: "输入你想研究的问题（例如：2026 年多智能体系统的最新进展是什么？）",
+        outputLang: "报告语言",
+        langAuto: "自动（跟随问题语言）",
+        factChecker: "启用事实核查 (Fact-checker)",
+        startBtn: "开始协同研究",
+        teamProgress: "AI 团队协作进度",
+        tabReport: "最终报告", tabFindings: "检索证据", tabCost: "耗时与成本", tabLogs: "实时日志",
+        sessionsTitle: "本项目历史会话",
+        resumeBtn: "断点续跑",
+        copyMd: "复制 Markdown",
+        modalCreate: "新建项目", modalEdit: "调整 AI 团队",
+        projName: "项目名称", presetMode: "默认预算模式", aiTeam: "拉入 AI 成员（按角色分配模型）",
+        cancel: "取消", save: "保存项目",
+        compareTitle: "并排对比两次运行", compareBtn: "开始对比",
+        connectAi: "+ 接入 AI", connectTitle: "接入 AI 模型", testConn: "验证连接", saveModel: "保存并加入",
+        theme: "主题", runsUnit: "次运行", aiUnit: "个 AI", autoLabel: "自动",
+        lblProvider: "服务商 (Provider)", lblCustomName: "自定义服务商标识", lblModel: "模型名称",
+        lblUrl: "Base URL（OpenAI / Anthropic 官方可留空）", lblKey: "API Key（仅保存在本地 .env）",
+        customOpt: "+ 自定义 OpenAI 兼容接口", testing: "正在验证...", connected: "连接成功", connFailed: "连接失败",
+        stConfigured: "已配置", stKeyNeeded: "待填 Key", stCustom: "自定义",
+        st_completed: "已完成", st_running: "运行中", st_failed: "失败", st_interrupted: "已中断", st_empty: "空",
+        r_planner: "规划员", r_researcher: "研究员", r_writer: "撰稿人", r_critic: "审稿人", r_fact_checker: "事实核查", r_translator: "翻译官",
+        thRole: "角色", thModel: "模型", thCalls: "调用", thTime: "耗时", thTokens: "Tokens", thTotal: "合计",
+        untitled: "未命名项目",
+        coordBrief: "传话筒整理需求", liveFeed: "实时协作与工具调用流", working: "协作中", idle: "待命",
+        tagDispatch: "派单", tagTool: "工具", tagAgent: "执行", tagDone: "交付",
+      },
+      en: {
+        tagline: "Use many AI models as one team inside an isolated project workspace",
+        newProject: "+ New Project",
+        projects: "Projects",
+        other: "Other Sessions",
+        cliRuns: "CLI / Unassigned",
+        compare: "Compare Runs",
+        welcomeTitle: "Welcome to ResearchCrew",
+        welcomeSub: "3 simple steps to collaborate with multiple AI models without losing context:",
+        s1t: "1. Create a Project", s1d: "Each project keeps its own isolated session history and team setup.",
+        s2t: "2. Add AI Models", s2d: "Pick models for Planner, Researcher, Writer, Critic, Fact-checker & Translator.",
+        s3t: "3. Ask & Collaborate", s3d: "Watch live handoffs, inspect sourced reports, and resume anytime.",
+        createFirst: "+ Create First Project",
+        editTeam: "Edit AI Team",
+        askPlaceholder: "Ask a research question (e.g. What is the current state of multi-agent LLM systems?)",
+        outputLang: "Report Language",
+        langAuto: "Auto (match question)",
+        factChecker: "Enable Fact-checker",
+        startBtn: "Start Collaboration",
+        teamProgress: "AI Team Progress",
+        tabReport: "Report", tabFindings: "Findings", tabCost: "Cost & Time", tabLogs: "Live Logs",
+        sessionsTitle: "Project Sessions",
+        resumeBtn: "Resume",
+        copyMd: "Copy Markdown",
+        modalCreate: "Create Project", modalEdit: "Edit AI Team",
+        projName: "Project Name", presetMode: "Default Mode", aiTeam: "AI Team Members (Assign models per role)",
+        cancel: "Cancel", save: "Save Project",
+        compareTitle: "Side-by-Side Run Comparison", compareBtn: "Compare",
+        connectAi: "+ Connect AI", connectTitle: "Connect AI Model", testConn: "Test Connection", saveModel: "Save & Add Model",
+        theme: "Theme", runsUnit: "runs", aiUnit: "AI", autoLabel: "auto",
+        lblProvider: "Provider", lblCustomName: "Custom Provider ID", lblModel: "Model",
+        lblUrl: "Base URL (optional for OpenAI / Anthropic)", lblKey: "API Key (stored locally in .env)",
+        customOpt: "+ Custom OpenAI-Compatible", testing: "Testing...", connected: "Connected", connFailed: "Connection failed",
+        stConfigured: "configured", stKeyNeeded: "key needed", stCustom: "custom",
+        st_completed: "completed", st_running: "running", st_failed: "failed", st_interrupted: "interrupted", st_empty: "empty",
+        r_planner: "Planner", r_researcher: "Researcher", r_writer: "Writer", r_critic: "Critic", r_fact_checker: "Fact-checker", r_translator: "Translator",
+        thRole: "Role", thModel: "Model", thCalls: "Calls", thTime: "Time", thTokens: "Tokens", thTotal: "Total",
+        untitled: "Untitled Project",
+        coordBrief: "Coordinator Brief", liveFeed: "Live Collaboration & Tool Stream", working: "working", idle: "idle",
+        tagDispatch: "DISPATCH", tagTool: "TOOL", tagAgent: "AGENT", tagDone: "DONE",
+      },
+      ja: {
+        tagline: "複数のAIモデルを1つのチームとして隔離されたプロジェクトで協働させる",
+        newProject: "+ 新規プロジェクト",
+        projects: "プロジェクト",
+        other: "その他のセッション",
+        cliRuns: "CLI / 未分類",
+        compare: "実行結果を比較",
+        welcomeTitle: "ResearchCrew へようこそ",
+        welcomeSub: "3ステップで複数AIモデルの協働リサーチを開始できます：",
+        s1t: "1. プロジェクト作成", s1d: "プロジェクトごとに独立した履歴とチーム設定を保持します。",
+        s2t: "2. AIチームを編成", s2d: "計画・検索・執筆・査読・ファクトチェック・翻訳にモデルを割り当てます。",
+        s3t: "3. 質問して協働", s3d: "進捗をリアルタイムで確認し、出典付きレポートを生成します。",
+        createFirst: "+ 最初のプロジェクトを作成",
+        editTeam: "AIチームを編集",
+        askPlaceholder: "リサーチしたい質問を入力してください...",
+        outputLang: "レポート言語",
+        langAuto: "自動（質問に合わせる）",
+        factChecker: "ファクトチェックを有効化",
+        startBtn: "協働リサーチ開始",
+        teamProgress: "AIチーム進捗",
+        tabReport: "レポート", tabFindings: "調査結果", tabCost: "時間・コスト", tabLogs: "ログ",
+        sessionsTitle: "プロジェクト履歴",
+        resumeBtn: "再開",
+        copyMd: "Markdownをコピー",
+        modalCreate: "新規プロジェクト", modalEdit: "AIチームを編集",
+        projName: "プロジェクト名", presetMode: "デフォルトモード", aiTeam: "AIメンバー（役割別モデル）",
+        cancel: "キャンセル", save: "保存",
+        compareTitle: "実行結果の比較", compareBtn: "比較する",
+        connectAi: "+ AI接続", connectTitle: "AIモデルを接続", testConn: "接続テスト", saveModel: "保存して追加",
+        theme: "テーマ", runsUnit: "件", aiUnit: "AI", autoLabel: "自動",
+        lblProvider: "プロバイダー", lblCustomName: "カスタムID", lblModel: "モデル名",
+        lblUrl: "Base URL（OpenAI / Anthropic公式は空欄可）", lblKey: "API Key（ローカル .env に保存）",
+        customOpt: "+ カスタム OpenAI互換", testing: "テスト中...", connected: "接続成功", connFailed: "接続失敗",
+        stConfigured: "設定済", stKeyNeeded: "キー必要", stCustom: "カスタム",
+        st_completed: "完了", st_running: "実行中", st_failed: "失敗", st_interrupted: "中断", st_empty: "空",
+        r_planner: "プランナー", r_researcher: "リサーチャー", r_writer: "ライター", r_critic: "査読者", r_fact_checker: "ファクトチェック", r_translator: "翻訳",
+        thRole: "役割", thModel: "モデル", thCalls: "回数", thTime: "時間", thTokens: "Tokens", thTotal: "合計",
+        untitled: "無題のプロジェクト",
+        coordBrief: "コーディネーター要約", liveFeed: "リアルタイム協働・ツール実行ログ", working: "稼働中", idle: "待機",
+        tagDispatch: "割当", tagTool: "ツール", tagAgent: "実行", tagDone: "完了",
+      },
+      es: {
+        tagline: "Usa varios modelos de IA como un equipo en un espacio aislado",
+        newProject: "+ Nuevo Proyecto",
+        projects: "Proyectos",
+        other: "Otras Sesiones",
+        cliRuns: "CLI / Sin asignar",
+        compare: "Comparar",
+        welcomeTitle: "Bienvenido a ResearchCrew",
+        welcomeSub: "3 pasos sencillos para colaborar con múltiples modelos de IA:",
+        s1t: "1. Crea un Proyecto", s1d: "Cada proyecto mantiene su propio historial y equipo aislado.",
+        s2t: "2. Elige tu Equipo IA", s2d: "Asigna modelos para Planificador, Investigador, Redactor, Crítico y Traductor.",
+        s3t: "3. Pregunta y Colabora", s3d: "Observa el progreso en vivo y reanuda en cualquier momento.",
+        createFirst: "+ Crear Primer Proyecto",
+        editTeam: "Editar Equipo IA",
+        askPlaceholder: "Escribe tu pregunta de investigación...",
+        outputLang: "Idioma del Informe",
+        langAuto: "Auto (según pregunta)",
+        factChecker: "Activar Verificador",
+        startBtn: "Iniciar Colaboración",
+        teamProgress: "Progreso del Equipo IA",
+        tabReport: "Informe", tabFindings: "Hallazgos", tabCost: "Costo y Tiempo", tabLogs: "Registros",
+        sessionsTitle: "Sesiones del Proyecto",
+        resumeBtn: "Reanudar",
+        copyMd: "Copiar Markdown",
+        modalCreate: "Crear Proyecto", modalEdit: "Editar Equipo IA",
+        projName: "Nombre del Proyecto", presetMode: "Modo", aiTeam: "Miembros IA (por rol)",
+        cancel: "Cancelar", save: "Guardar",
+        compareTitle: "Comparación lado a lado", compareBtn: "Comparar",
+        connectAi: "+ Conectar IA", connectTitle: "Conectar Modelo IA", testConn: "Probar Conexión", saveModel: "Guardar y Añadir",
+        theme: "Tema", runsUnit: "sesiones", aiUnit: "IA", autoLabel: "auto",
+        lblProvider: "Proveedor", lblCustomName: "ID personalizado", lblModel: "Modelo",
+        lblUrl: "Base URL (opcional para OpenAI / Anthropic)", lblKey: "API Key (guardada en .env local)",
+        customOpt: "+ OpenAI-Compatible personalizado", testing: "Probando...", connected: "Conectado", connFailed: "Error de conexión",
+        stConfigured: "configurado", stKeyNeeded: "falta clave", stCustom: "personalizado",
+        st_completed: "completado", st_running: "en curso", st_failed: "fallido", st_interrupted: "interrumpido", st_empty: "vacío",
+        r_planner: "Planificador", r_researcher: "Investigador", r_writer: "Redactor", r_critic: "Crítico", r_fact_checker: "Verificador", r_translator: "Traductor",
+        thRole: "Rol", thModel: "Modelo", thCalls: "Llamadas", thTime: "Tiempo", thTokens: "Tokens", thTotal: "Total",
+        untitled: "Proyecto sin título",
+        coordBrief: "Resumen del Coordinador", liveFeed: "Flujo de Colaboración y Herramientas", working: "trabajando", idle: "en espera",
+        tagDispatch: "ASIGNAR", tagTool: "HERRAMIENTA", tagAgent: "AGENTE", tagDone: "LISTO",
+      },
+    };
+
+    const REPORT_LANGS = [
+      { value: "", labelKey: "langAuto" },
+      { value: "Chinese", label: "中文 (Chinese)" },
+      { value: "English", label: "English" },
+      { value: "Japanese", label: "日本語 (Japanese)" },
+      { value: "Spanish", label: "Español (Spanish)" },
+    ];
+
+    const ROLES = ["planner", "researcher", "writer", "critic", "fact_checker", "translator"];
+
+    const state = {
+      lang: localStorage.getItem("rc_lang") || (navigator.language.startsWith("zh") ? "zh" : navigator.language.startsWith("ja") ? "ja" : navigator.language.startsWith("es") ? "es" : "en"),
+      meta: null,
+      projects: [],
+      unassigned: [],
+      view: "welcome", // "welcome" | "project" | "cli" | "compare"
+      activeProjectId: null,
+      activeRunId: null,
+      activeRun: null,
+      detailTab: "report",
+      logs: [],
+      feed: [],
+      liveStatus: {},
+      editingProjectId: null,
+      eventSource: null,
+    };
+
+    function t(key) { return (I18N[state.lang] || I18N.en)[key] || key; }
+    function roleLabel(role) { return t("r_" + role) || role; }
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function renderMarkdown(md) {
+      if (!md) return "<em>—</em>";
+      let html = esc(md);
+      html = html.replace(/```([\s\S]*?)```/g, (_, code) => `<pre><code>${code}</code></pre>`);
+      html = html.replace(/(?:^\|.*\|$\n?)+/gm, (block) => {
+        const lines = block.trim().split("\n").map((l) => l.trim());
+        if (lines.length < 2 || !/^\|[\s:|\-]+\|$/.test(lines[1])) return block;
+        const parseRow = (row) => row.slice(1, -1).split("|").map((c) => c.trim());
+        const head = parseRow(lines[0]).map((c) => `<th>${c}</th>`).join("");
+        const body = lines.slice(2).map((r) => `<tr>${parseRow(r).map((c) => `<td>${c}</td>`).join("")}</tr>`).join("");
+        return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+      });
+      html = html.replace(/^### (.*)$/gm, "<h3>$1</h3>");
+      html = html.replace(/^## (.*)$/gm, "<h2>$1</h2>");
+      html = html.replace(/^# (.*)$/gm, "<h1>$1</h1>");
+      html = html.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+      html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
+      html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+      html = html.replace(/^- (.*)$/gm, "<li>$1</li>");
+      html = html.replace(/\n\n/g, "</p><p>");
+      return `<p>${html}</p>`;
+    }
+
+    function statusBadge(status) {
+      const cls = ["completed", "running", "failed", "interrupted"].includes(status) ? `badge-${status}` : "badge-neutral";
+      const label = t("st_" + status);
+      return `<span class="badge ${cls}">${esc(label === "st_" + status ? status : label)}</span>`;
+    }
+
+    function applyI18nChrome() {
+      document.getElementById("t-tagline").textContent = t("tagline");
+      document.getElementById("connect-ai-btn").textContent = t("connectAi");
+      document.getElementById("theme-toggle").textContent = t("theme");
+      document.getElementById("new-project-btn").textContent = t("newProject");
+      document.getElementById("t-projects-label").textContent = t("projects");
+      document.getElementById("t-other-label").textContent = t("other");
+      document.getElementById("t-cli-runs").textContent = t("cliRuns");
+      document.getElementById("open-compare-btn").textContent = t("compare");
+      document.querySelectorAll(".lang-btn").forEach((b) => b.classList.toggle("active", b.dataset.lang === state.lang));
+    }
+
+    function modelOptionsList() {
+      const pool = state.meta?.models || {};
+      const opts = Object.entries(pool).map(([k, v]) => ({
+        key: k,
+        provider: v.provider,
+        model: v.model,
+        label: `${k} (${v.provider})`,
+      }));
+      opts.push({ key: "ollama-llama3.2", provider: "ollama", model: "llama3.2", label: "llama3.2 (ollama local)" });
+      return opts;
+    }
+
+    function renderSidebar() {
+      const el = document.getElementById("projects-list");
+      el.innerHTML = state.projects.map((p) => {
+        const aiCount = Object.keys(p.agents || {}).length || 4;
+        const runCount = (p.runs || []).length;
+        return `<div class="proj-item ${state.view === "project" && state.activeProjectId === p.id ? "active" : ""}" data-pid="${esc(p.id)}">
+          <div class="proj-name">${esc(p.name)}</div>
+          <div class="proj-meta">${aiCount} ${esc(t("aiUnit"))} · ${runCount} ${esc(t("runsUnit"))} · ${esc(p.mode)}</div>
+        </div>`;
+      }).join("") || `<div style="font-size:12px; color:var(--text-muted); padding:6px 4px;">—</div>`;
+      el.querySelectorAll(".proj-item").forEach((item) => {
+        item.addEventListener("click", () => {
+          state.view = "project";
+          state.activeProjectId = item.dataset.pid;
+          const proj = state.projects.find((x) => x.id === state.activeProjectId);
+          state.activeRunId = proj?.runs?.[0]?.run_id || null;
+          if (state.activeRunId) loadRunDetail(state.activeRunId);
+          else { state.activeRun = null; render(); }
+        });
+      });
+      document.getElementById("cli-count").textContent = `${state.unassigned.length} ${t("runsUnit")}`;
+      document.getElementById("cli-bucket-btn").classList.toggle("active", state.view === "cli");
+    }
+
+    function renderUsageTable(summary) {
+      const rows = summary?.rows || [];
+      if (!rows.length) return "<em>—</em>";
+      const body = rows.map((r) => `<tr>
+        <td><strong>${esc(roleLabel(r.role))}</strong></td>
+        <td><code>${esc(r.model)}</code></td>
+        <td class="num">${r.calls}</td>
+        <td class="num">${Number(r.seconds).toFixed(1)}s</td>
+        <td class="num">${r.tokens == null ? "n/a" : Number(r.tokens).toLocaleString()}</td>
+      </tr>`).join("");
+      const totTok = summary.total_tokens == null ? "n/a" : Number(summary.total_tokens).toLocaleString();
+      return `<table>
+        <thead><tr><th>${esc(t("thRole"))}</th><th>${esc(t("thModel"))}</th><th class="num">${esc(t("thCalls"))}</th><th class="num">${esc(t("thTime"))}</th><th class="num">${esc(t("thTokens"))}</th></tr></thead>
+        <tbody>${body}</tbody>
+        <tfoot><tr><th>${esc(t("thTotal"))}</th><th></th><th></th><th class="num">${Number(summary.total_seconds).toFixed(1)}s</th><th class="num">${totTok}</th></tr></tfoot>
+      </table>`;
+    }
+
+    function renderRunWorkspace(run, sessionsList, proj) {
+      const isRunning = run?.status === "running";
+      const plan = run?.plan || [];
+      const findings = run?.findings || [];
+      const doneSubtasks = new Set(findings.map((f) => f.subtask_id));
+      const modelByRole = {};
+      (run?.usage || []).forEach((u) => { modelByRole[u.role] = u.model; });
+
+      const workerCards = plan.length
+        ? plan.map((st) => {
+            const ls = state.liveStatus[st.id];
+            const isDone = doneSubtasks.has(st.id);
+            const isWorking = isRunning && !isDone && ls;
+            const title = st.assigned_role ? `${st.id} · ${st.assigned_role}` : `${st.id} · ${roleLabel("researcher")}`;
+            const m = st.assigned_model || modelByRole.researcher || proj?.agents?.researcher?.model || t("autoLabel");
+            const act = isDone ? (st.title || t("st_completed")) : (ls?.detail || st.title || t("idle"));
+            return `<div class="p-step ${isDone ? "done" : isWorking ? "working" : ""}">
+              <div class="role"><span>${esc(title)}</span>${isWorking ? '<span class="dot-pulse"></span>' : isDone ? "✓" : ""}</div>
+              <div class="model">${esc(m)} · ${esc(st.difficulty || "medium")}</div>
+              <div class="activity">${esc(act)}</div>
+            </div>`;
+          }).join("")
+        : `<div class="p-step ${isRunning && state.liveStatus.researcher ? "working" : ""}">
+            <div class="role"><span>${esc(roleLabel("researcher"))}</span>${isRunning && state.liveStatus.researcher ? '<span class="dot-pulse"></span>' : ""}</div>
+            <div class="model">${esc(modelByRole.researcher || proj?.agents?.researcher?.model || t("autoLabel"))}</div>
+            <div class="activity">${esc(state.liveStatus.researcher?.detail || t("idle"))}</div>
+          </div>`;
+
+      const stageCards = [
+        { role: "planner", done: plan.length > 0 },
+        { role: "writer", done: Boolean(run?.draft) },
+        { role: "critic", done: run?.status === "completed" },
+      ].map((s) => {
+        const ls = state.liveStatus[s.role];
+        const isWorking = isRunning && !s.done && ls;
+        const m = modelByRole[s.role] || proj?.agents?.[s.role]?.model || t("autoLabel");
+        return `<div class="p-step ${s.done ? "done" : isWorking ? "working" : ""}">
+          <div class="role"><span>${esc(roleLabel(s.role))}</span>${isWorking ? '<span class="dot-pulse"></span>' : s.done ? "✓" : ""}</div>
+          <div class="model">${esc(m)}</div>
+          <div class="activity">${esc(ls?.detail || (s.done ? t("st_completed") : t("idle")))}</div>
+        </div>`;
+      });
+
+      const briefHtml = run?.brief
+        ? `<div class="brief-box"><strong>${esc(t("coordBrief"))}:</strong> ${esc(run.brief)}</div>`
+        : "";
+
+      const feedHtml = state.feed.length
+        ? `<div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">${esc(t("liveFeed"))}</div>
+           <div class="feed-list">${state.feed.slice(-30).map((f) =>
+             `<div class="feed-item"><span class="feed-tag ${esc(f.cls)}">${esc(f.tag)}</span><span>${esc(f.text)}</span></div>`
+           ).join("")}</div>`
+        : "";
+
+      const findingsHtml = (run?.findings || []).map((f) => `
+        <details style="margin-bottom:8px;">
+          <summary style="cursor:pointer; font-weight:600; font-size:13px;">${esc(f.subtask_id)}: ${esc(f.subtask_title)}</summary>
+          <div style="padding:8px 12px; font-size:13px; color:var(--text-muted);">${esc(f.summary)}</div>
+          <div style="padding:0 12px 8px; font-size:12px;">${(f.sources || []).map((s) => `<div><a href="${esc(s)}" target="_blank">${esc(s)}</a></div>`).join("")}</div>
+        </details>`).join("") || "<em>—</em>";
+
+      let tabBody = "";
+      if (state.detailTab === "report") {
+        tabBody = `<div class="report-body">${renderMarkdown(run?.draft)}</div>`;
+      } else if (state.detailTab === "findings") {
+        tabBody = findingsHtml;
+      } else if (state.detailTab === "cost") {
+        tabBody = renderUsageTable(run?.summary);
+      } else {
+        tabBody = `<div class="log-box">${esc(state.logs.join("\n") || "—")}</div>`;
+      }
+
+      const resumeBar = run?.resumable ? `
+        <div style="display:flex; gap:10px; align-items:center; margin-bottom:12px; padding:10px; background:var(--amber-soft); border-radius:8px;">
+          <span style="font-size:13px; font-weight:600;">${esc(run.run_id)} · ${esc(run.status)}</span>
+          <button class="btn btn-primary btn-sm" id="resume-run-btn">${esc(t("resumeBtn"))}</button>
+        </div>` : "";
+
+      const sessionsHtml = sessionsList.map((r) => `
+        <div class="proj-item ${r.run_id === state.activeRunId ? "active" : ""}" data-rid="${esc(r.run_id)}" style="border:1px solid var(--border); margin-bottom:6px;">
+          <div style="display:flex; justify-content:space-between; gap:8px;">
+            <span style="font-size:13px; font-weight:600;">${esc(r.question || r.run_id)}</span>
+            ${statusBadge(r.status)}
+          </div>
+          <div class="proj-meta">${esc(r.run_id)} · ${esc(r.mode)} · ${Number(r.total_seconds || 0).toFixed(1)}s · ${r.total_tokens == null ? "n/a" : Number(r.total_tokens).toLocaleString() + " tok"}</div>
+        </div>`).join("") || `<div style="font-size:13px; color:var(--text-muted);">—</div>`;
+
+      const runHtml = run ? `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span style="font-size:13px; font-weight:700; color:var(--text-muted);">${esc(t("teamProgress"))}</span>
+            <span>${statusBadge(run.status)} ${isRunning ? "" : `<button class="btn btn-sm" id="copy-md-btn">${esc(t("copyMd"))}</button>`}</span>
+          </div>
+          ${resumeBar}
+          ${briefHtml}
+          <div class="progress-strip">
+            ${stageCards[0]}
+            ${workerCards}
+            ${stageCards[1]}
+            ${stageCards[2]}
+          </div>
+          ${feedHtml}
+          <div class="subtabs">
+            <button class="subtab ${state.detailTab === "report" ? "active" : ""}" data-st="report">${esc(t("tabReport"))}</button>
+            <button class="subtab ${state.detailTab === "findings" ? "active" : ""}" data-st="findings">${esc(t("tabFindings"))} (${(run.findings || []).length})</button>
+            <button class="subtab ${state.detailTab === "cost" ? "active" : ""}" data-st="cost">${esc(t("tabCost"))}</button>
+            <button class="subtab ${state.detailTab === "logs" ? "active" : ""}" data-st="logs">${esc(t("tabLogs"))}</button>
+          </div>
+          ${tabBody}
+        </div>` : "";
+
+      const sessionsCard = `
+        <div class="card">
+          <div style="font-size:13px; font-weight:700; color:var(--text-muted); margin-bottom:10px;">${esc(t("sessionsTitle"))} (${sessionsList.length})</div>
+          ${sessionsHtml}
+        </div>`;
+
+      return runHtml + sessionsCard;
+    }
+
+    function render() {
+      applyI18nChrome();
+      renderSidebar();
+      const main = document.getElementById("main-area");
+
+      if (state.view === "welcome") {
+        main.innerHTML = `
+          <div class="card onboarding">
+            <h2 style="margin:0 0 8px;">${esc(t("welcomeTitle"))}</h2>
+            <p style="color:var(--text-muted); margin:0;">${esc(t("welcomeSub"))}</p>
+            <div class="steps-grid">
+              <div class="step-card"><div class="step-num">1</div><div style="font-weight:700;">${esc(t("s1t"))}</div><div style="font-size:13px; color:var(--text-muted); margin-top:4px;">${esc(t("s1d"))}</div></div>
+              <div class="step-card"><div class="step-num">2</div><div style="font-weight:700;">${esc(t("s2t"))}</div><div style="font-size:13px; color:var(--text-muted); margin-top:4px;">${esc(t("s2d"))}</div></div>
+              <div class="step-card"><div class="step-num">3</div><div style="font-weight:700;">${esc(t("s3t"))}</div><div style="font-size:13px; color:var(--text-muted); margin-top:4px;">${esc(t("s3d"))}</div></div>
+            </div>
+            <button class="btn btn-primary" id="welcome-create-btn">${esc(t("createFirst"))}</button>
+          </div>`;
+        document.getElementById("welcome-create-btn").addEventListener("click", () => openProjectModal(null));
+        return;
+      }
+
+      if (state.view === "compare") {
+        const allRuns = [...state.projects.flatMap((p) => p.runs || []), ...state.unassigned];
+        const opts = allRuns.map((r) => `<option value="${esc(r.run_id)}">${esc(r.run_id)} (${esc(r.mode)}) — ${esc((r.question || "").slice(0, 40))}</option>`).join("");
+        main.innerHTML = `
+          <div class="card">
+            <h2 style="margin-top:0; font-size:16px;">${esc(t("compareTitle"))}</h2>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:end;">
+              <div style="flex:1;"><select id="cmp-a">${opts}</select></div>
+              <div style="flex:1;"><select id="cmp-b">${opts}</select></div>
+              <button class="btn btn-primary" id="cmp-go">${esc(t("compareBtn"))}</button>
+            </div>
+          </div>
+          <div id="cmp-out"></div>`;
+        if (allRuns.length > 1) document.getElementById("cmp-b").selectedIndex = 1;
+        document.getElementById("cmp-go").addEventListener("click", async () => {
+          const a = document.getElementById("cmp-a").value;
+          const b = document.getElementById("cmp-b").value;
+          if (!a || !b) return;
+          const data = await (await fetch(`/api/compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`)).json();
+          const col = (r) => `<div class="card">
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><strong>${esc(r.run_id)}</strong>${statusBadge(r.status)}</div>
+            <div style="font-size:13px; font-weight:600; margin-bottom:8px;">${esc(r.question)}</div>
+            ${renderUsageTable(r.summary)}
+            <div class="report-body" style="margin-top:10px; max-height:340px; overflow-y:auto;">${renderMarkdown(r.draft)}</div>
+          </div>`;
+          document.getElementById("cmp-out").innerHTML = `<div class="compare-grid">${col(data.a)}${col(data.b)}</div>`;
+        });
+        return;
+      }
+
+      if (state.view === "cli") {
+        main.innerHTML = `
+          <div class="card"><h2 style="margin:0; font-size:17px;">${esc(t("cliRuns"))}</h2></div>
+          ${renderRunWorkspace(state.activeRun, state.unassigned, null)}`;
+        bindWorkspaceEvents(null);
+        return;
+      }
+
+      const proj = state.projects.find((p) => p.id === state.activeProjectId);
+      if (!proj) { state.view = "welcome"; render(); return; }
+      const chips = ROLES.map((role) => {
+        const spec = proj.agents?.[role];
+        const m = spec ? spec.model : (state.meta?.agents?.[role]?.model || t("autoLabel"));
+        return `<span class="chip"><strong>${esc(roleLabel(role))}</strong> ${esc(m)}</span>`;
+      }).join("");
+      const langOpts = REPORT_LANGS.map((l) => {
+        const label = l.labelKey ? t(l.labelKey) : l.label;
+        return `<option value="${esc(l.value)}" ${l.value === (proj.target_language || "") ? "selected" : ""}>${esc(label)}</option>`;
+      }).join("");
+
+      main.innerHTML = `
+        <div class="card">
+          <div class="team-bar">
+            <div>
+              <h2 style="margin:0 0 6px; font-size:18px;">${esc(proj.name)}</h2>
+              <div class="team-chips">${chips}</div>
+            </div>
+            <button class="btn btn-sm" id="edit-team-btn">${esc(t("editTeam"))}</button>
+          </div>
+        </div>
+        <div class="card">
+          <textarea id="proj-question" placeholder="${esc(t("askPlaceholder"))}"></textarea>
+          <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-top:10px;">
+            <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+              <label style="font-size:13px; display:flex; align-items:center; gap:6px;">
+                <span>${esc(t("outputLang"))}:</span>
+                <select id="proj-lang" style="width:auto; padding:6px 10px; font-size:13px;">${langOpts}</select>
+              </label>
+              <label style="font-size:13px; display:flex; align-items:center; gap:6px; cursor:pointer;">
+                <input type="checkbox" id="proj-fc" ${proj.fact_check ? "checked" : ""} />
+                <span>${esc(t("factChecker"))}</span>
+              </label>
+            </div>
+            <button class="btn btn-primary" id="proj-start-btn">${esc(t("startBtn"))}</button>
+          </div>
+        </div>
+        ${renderRunWorkspace(state.activeRun, proj.runs || [], proj)}`;
+
+      document.getElementById("edit-team-btn").addEventListener("click", () => openProjectModal(proj));
+      document.getElementById("proj-start-btn").addEventListener("click", async () => {
+        const question = document.getElementById("proj-question").value.trim();
+        if (!question) return;
+        const target_language = document.getElementById("proj-lang").value;
+        const fact_check = document.getElementById("proj-fc").checked;
+        state.logs = [`Starting in ${proj.mode} mode...`];
+        state.feed = [{ tag: t("tagAgent"), cls: "feed-agent", text: `${roleLabel("planner")}: ${question}` }];
+        state.liveStatus = { planner: { detail: question.slice(0, 60) } };
+        state.activeRun = {
+          run_id: "pending",
+          question,
+          mode: proj.mode,
+          status: "running",
+          plan: [],
+          findings: [],
+          draft: "",
+          usage: [],
+        };
+        state.detailTab = "logs";
+        render();
+        const res = await fetch(`/api/projects/${encodeURIComponent(proj.id)}/runs`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question, mode: proj.mode, fact_check, target_language }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          state.activeRunId = data.run_id;
+          connectStream(data.run_id);
+        }
+      });
+      bindWorkspaceEvents(proj);
+    }
+
+    function bindWorkspaceEvents(proj) {
+      document.querySelectorAll(".subtab").forEach((b) => {
+        b.addEventListener("click", () => { state.detailTab = b.dataset.st; render(); });
+      });
+      document.querySelectorAll("[data-rid]").forEach((el) => {
+        el.addEventListener("click", () => loadRunDetail(el.dataset.rid));
+      });
+      const copyBtn = document.getElementById("copy-md-btn");
+      if (copyBtn && state.activeRun?.draft) {
+        copyBtn.addEventListener("click", async () => {
+          await navigator.clipboard.writeText(state.activeRun.draft);
+          copyBtn.textContent = "✓";
+        });
+      }
+      const resBtn = document.getElementById("resume-run-btn");
+      if (resBtn && state.activeRun) {
+        resBtn.addEventListener("click", async () => {
+          const r = await fetch(`/api/runs/${encodeURIComponent(state.activeRun.run_id)}/resume`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ mode: proj?.mode || "balanced" }),
+          });
+          if (r.ok) connectStream(state.activeRun.run_id);
+        });
+      }
+    }
+
+    async function loadRunDetail(runId) {
+      if (state.activeRunId !== runId) {
+        state.feed = [];
+        state.liveStatus = {};
+      }
+      state.activeRunId = runId;
+      const res = await fetch(`/api/runs/${encodeURIComponent(runId)}`);
+      if (res.ok) state.activeRun = await res.json();
+      render();
+    }
+
+    function connectStream(runId) {
+      if (state.eventSource) state.eventSource.close();
+      const es = new EventSource(`/api/runs/${encodeURIComponent(runId)}/stream`);
+      state.eventSource = es;
+      es.addEventListener("log", (ev) => {
+        state.logs.push(JSON.parse(ev.data).message);
+        render();
+      });
+      es.addEventListener("activity", (ev) => {
+        const a = JSON.parse(ev.data);
+        const key = a.subtask_id || a.role;
+        state.liveStatus[key] = { detail: a.detail || a.tool || a.kind, model: a.model };
+        if (a.kind === "dispatch") {
+          state.feed.push({
+            tag: t("tagDispatch"),
+            cls: "feed-dispatch",
+            text: `${roleLabel("planner")} → ${a.subtask_id} (${a.persona}): ${a.detail} [${a.model}]`,
+          });
+        } else if (a.kind === "tool_call") {
+          state.feed.push({
+            tag: t("tagTool"),
+            cls: "feed-tool",
+            text: `${key} → ${a.tool}(${a.detail})`,
+          });
+        } else if (a.kind === "tool_result") {
+          state.feed.push({
+            tag: t("tagTool"),
+            cls: "feed-tool",
+            text: `${key} ← ${a.tool}: ${a.detail}`,
+          });
+        } else if (a.kind === "agent_start") {
+          state.feed.push({
+            tag: t("tagAgent"),
+            cls: "feed-agent",
+            text: `${a.persona || roleLabel(a.role)} (${a.model}): ${a.detail}`,
+          });
+        }
+        render();
+      });
+      es.addEventListener("node", (ev) => {
+        const d = JSON.parse(ev.data);
+        state.logs.push(d.message);
+        state.feed.push({ tag: t("tagDone"), cls: "feed-done", text: d.message });
+        if (d.run) state.activeRun = d.run;
+        render();
+      });
+      es.addEventListener("done", async (ev) => {
+        const d = JSON.parse(ev.data);
+        if (d.run) state.activeRun = d.run;
+        state.detailTab = "report";
+        es.close();
+        await loadProjects();
+        render();
+      });
+      es.addEventListener("error", async () => {
+        es.close();
+        await loadProjects();
+        await loadRunDetail(runId);
+      });
+    }
+
+    function openProjectModal(proj) {
+      state.editingProjectId = proj ? proj.id : null;
+      document.getElementById("modal-title").textContent = proj ? t("modalEdit") : t("modalCreate");
+      document.getElementById("t-proj-name").textContent = t("projName");
+      document.getElementById("t-preset-mode").textContent = t("presetMode");
+      document.getElementById("t-ai-team").textContent = t("aiTeam");
+      document.getElementById("m-cancel").textContent = t("cancel");
+      document.getElementById("m-save").textContent = t("save");
+
+      document.getElementById("m-name").value = proj ? proj.name : "";
+      const modes = state.meta?.modes || [];
+      document.getElementById("m-mode").innerHTML = modes.map((m) =>
+        `<option value="${esc(m.name)}" ${(proj?.mode || "balanced") === m.name ? "selected" : ""}>${esc(m.name)} (${esc(m.chinese_name)})</option>`
+      ).join("");
+
+      const opts = modelOptionsList();
+      document.getElementById("m-roles").innerHTML = ROLES.map((role) => {
+        const cur = proj?.agents?.[role] || state.meta?.agents?.[role] || {};
+        const optionsHtml = opts.map((o) => {
+          const sel = cur.provider === o.provider && cur.model === o.model ? "selected" : "";
+          return `<option value="${esc(o.provider)}|${esc(o.model)}" ${sel}>${esc(o.label)}</option>`;
+        }).join("");
+        return `<div class="role-row">
+          <strong style="font-size:13px;">${esc(roleLabel(role))}</strong>
+          <select data-role="${esc(role)}">${optionsHtml}</select>
+        </div>`;
+      }).join("");
+
+      document.getElementById("project-modal").classList.add("open");
+    }
+
+    document.getElementById("m-cancel").addEventListener("click", () => {
+      document.getElementById("project-modal").classList.remove("open");
+    });
+
+    document.getElementById("m-save").addEventListener("click", async () => {
+      const name = document.getElementById("m-name").value.trim() || t("untitled");
+      const mode = document.getElementById("m-mode").value;
+      const agents = {};
+      document.querySelectorAll("#m-roles select").forEach((sel) => {
+        const [provider, model] = sel.value.split("|");
+        agents[sel.dataset.role] = { provider, model };
+      });
+      const url = state.editingProjectId ? `/api/projects/${encodeURIComponent(state.editingProjectId)}` : "/api/projects";
+      const method = state.editingProjectId ? "PATCH" : "POST";
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, mode, agents }),
+      });
+      const saved = await res.json();
+      document.getElementById("project-modal").classList.remove("open");
+      await loadProjects();
+      state.view = "project";
+      state.activeProjectId = saved.id;
+      render();
+    });
+
+    async function openConnectModal() {
+      document.getElementById("c-title").textContent = t("connectTitle");
+      document.getElementById("c-lbl-provider").textContent = t("lblProvider");
+      document.getElementById("c-lbl-custom-name").textContent = t("lblCustomName");
+      document.getElementById("c-lbl-model").textContent = t("lblModel");
+      document.getElementById("c-lbl-url").textContent = t("lblUrl");
+      document.getElementById("c-lbl-key").textContent = t("lblKey");
+      document.getElementById("c-test-btn").textContent = t("testConn");
+      document.getElementById("c-save-btn").textContent = t("saveModel");
+      document.getElementById("c-cancel-btn").textContent = t("cancel");
+      document.getElementById("c-test-result").textContent = "";
+
+      const data = await (await fetch("/api/providers")).json();
+      state.providers = data.providers || [];
+      const sel = document.getElementById("c-provider");
+      sel.innerHTML = state.providers.map((p) =>
+        `<option value="${esc(p.name)}">${esc(p.label)} ${p.configured ? "✓" : ""}</option>`
+      ).join("") + `<option value="__custom__">${esc(t("customOpt"))}</option>`;
+
+      const syncFields = () => {
+        const val = sel.value;
+        const isCustom = val === "__custom__";
+        document.getElementById("c-custom-name-wrap").style.display = isCustom ? "block" : "none";
+        const found = state.providers.find((p) => p.name === val);
+        const badge = document.getElementById("c-status-badge");
+        if (found) {
+          document.getElementById("c-model").value = found.default_model || "";
+          document.getElementById("c-url").value = found.base_url || "";
+          document.getElementById("c-key").placeholder = found.configured
+            ? `${t("stConfigured")} (${found.api_key_env})`
+            : found.api_key_env;
+          badge.className = `badge ${found.configured ? "badge-completed" : "badge-neutral"}`;
+          badge.textContent = found.configured ? t("stConfigured") : t("stKeyNeeded");
+        } else {
+          document.getElementById("c-model").value = "";
+          document.getElementById("c-url").value = "";
+          document.getElementById("c-key").placeholder = "sk-...";
+          badge.className = "badge badge-neutral";
+          badge.textContent = t("stCustom");
+        }
+      };
+      sel.onchange = syncFields;
+      syncFields();
+      document.getElementById("c-key").value = "";
+      document.getElementById("connect-modal").classList.add("open");
+    }
+
+    document.getElementById("connect-ai-btn").addEventListener("click", openConnectModal);
+    document.getElementById("c-cancel-btn").addEventListener("click", () => {
+      document.getElementById("connect-modal").classList.remove("open");
+    });
+
+    function collectConnectPayload() {
+      const selVal = document.getElementById("c-provider").value;
+      const provider = selVal === "__custom__"
+        ? document.getElementById("c-custom-name").value.trim().toLowerCase()
+        : selVal;
+      return {
+        provider,
+        model: document.getElementById("c-model").value.trim(),
+        base_url: document.getElementById("c-url").value.trim() || null,
+        api_key: document.getElementById("c-key").value.trim() || null,
+      };
+    }
+
+    document.getElementById("c-test-btn").addEventListener("click", async () => {
+      const payload = collectConnectPayload();
+      const out = document.getElementById("c-test-result");
+      out.style.color = "var(--text-muted)";
+      out.textContent = t("testing");
+      const res = await fetch("/api/providers/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        out.style.color = "var(--green)";
+        out.textContent = `✓ ${t("connected")} (${data.latency_ms}ms): ${data.reply || "OK"}`;
+      } else {
+        out.style.color = "var(--red)";
+        out.textContent = `✗ ${data.error || t("connFailed")}`;
+      }
+    });
+
+    document.getElementById("c-save-btn").addEventListener("click", async () => {
+      const payload = collectConnectPayload();
+      const out = document.getElementById("c-test-result");
+      const res = await fetch("/api/providers/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        out.style.color = "var(--red)";
+        out.textContent = `✗ ${data.detail || "Save failed"}`;
+        return;
+      }
+      state.meta = await (await fetch("/api/meta")).json();
+      document.getElementById("connect-modal").classList.remove("open");
+      render();
+    });
+
+    document.getElementById("new-project-btn").addEventListener("click", () => openProjectModal(null));
+    document.getElementById("cli-bucket-btn").addEventListener("click", () => {
+      state.view = "cli";
+      state.activeRunId = state.unassigned[0]?.run_id || null;
+      if (state.activeRunId) loadRunDetail(state.activeRunId);
+      else { state.activeRun = null; render(); }
+    });
+    document.getElementById("open-compare-btn").addEventListener("click", () => {
+      state.view = "compare";
+      render();
+    });
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+      const root = document.documentElement;
+      root.setAttribute("data-theme", root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    });
+    document.querySelectorAll(".lang-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.lang = b.dataset.lang;
+        localStorage.setItem("rc_lang", state.lang);
+        render();
+      });
+    });
+
+    async function loadProjects() {
+      const data = await (await fetch("/api/projects")).json();
+      state.projects = data.projects || [];
+      state.unassigned = data.unassigned_runs || [];
+    }
+
+    async function init() {
+      state.meta = await (await fetch("/api/meta")).json();
+      await loadProjects();
+      if (state.projects.length) {
+        state.view = "project";
+        state.activeProjectId = state.projects[0].id;
+        if (state.projects[0].runs?.length) {
+          await loadRunDetail(state.projects[0].runs[0].run_id);
+          return;
+        }
+      }
+      render();
+    }
+    init();
+  </script>
+</body>
+</html>
