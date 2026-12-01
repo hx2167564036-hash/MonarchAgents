@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "researchcrew"
 version = "0.1.0"
-description = "A multi-agent research assistant: Planner, Researcher, Writer and Critic agents collaborate to turn a question into a sourced Markdown report."
+description = "MonarchAgents — you are the monarch, they are the agents. Local-first multi-agent collaboration platform."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"

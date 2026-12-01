@@ -8,45 +8,81 @@
 （你当君主，agents 替你办事。）
 
 MonarchAgents is an open-source, local-first multi-agent collaboration platform.  
-You give high-level direction; a configurable **Cabinet** agent clarifies requirements, proposes a division of labor, and presents a confirmation checklist; appointed **Minister** agents (your local CLI agents like Claude Code / Codex / Gemini CLI, or API-backed models) execute within scoped positions; the Cabinet reviews deliverables first and rejects substandard work before presenting approved results to you.
+You give high-level direction; an appointed **Cabinet** agent clarifies requirements, proposes a division of labor, and presents a confirmation checklist; **Minister** agents (your local CLI agents like Claude Code, Codex, Gemini CLI, or API-backed models) execute within scoped positions; the Cabinet reviews deliverables first and rejects substandard work (with mandatory reasons) before presenting approved results to you.
 
 ---
 
-## Core Concepts
+## Why MonarchAgents?
 
-- **Neutral Core, Pluggable Metaphor Themes**: Internal logic uses neutral IDs (`monarch`, `cabinet`, `minister`, `memorial`, `appointments`), while the Web UI supports switchable cultural themes:
-  - **中国朝廷 (`zh_court`)** — 君主 / 内阁大臣 / 臣子 / 奏折 / 吏部
-  - **Western Royal Court (`en_royal`)** — Your Majesty / Chief Minister / Courtier / Petition / Privy Council
-  - **Parliament (`parliament`)** — 首相 / 内阁秘书长 / 各部大臣 / 内阁文件 / 任命委员会
-- **CLI + API + MCP**: Connect existing local CLI agents alongside OpenAI/Anthropic-compatible APIs (DeepSeek, OpenAI, Claude, Gemini, OpenRouter, Qwen, Kimi, GLM, Ollama, custom relays) and GitHub-installed skills.
-- **Full Audit Trail**: Positions, appointments/dismissals, confirmation checklists, rejections (default threshold: 3), memorials, inter-agent messages, and provider-reported token costs are stored locally in SQLite.
+- **Human-in-the-loop by design**: Nothing is dispatched until you confirm the Cabinet's checklist; nothing reaches you until the Cabinet verifies it. After 3 rejections (configurable), the Cabinet escalates to you (*Continue*, *Adjust Plan*, or *Accept As Is*).
+- **CLI + API + MCP + GitHub Skills**: Connect local coding CLIs (**Claude Code**, **Codex**, **Gemini CLI**) alongside **10 built-in API providers** (DeepSeek, OpenAI, Anthropic Claude, Google Gemini, OpenRouter, xAI Grok, Qwen, Kimi, GLM, Ollama) and custom relays. Attach **stdio MCP servers** or install **GitHub `SKILL.md` skills** directly in the UI.
+- **Pluggable Cultural Themes + 10 Languages**: Switch seamlessly between **Chinese Imperial Court (`zh_court`)**, **Western Royal Court (`en_royal`)**, and **Parliamentary Cabinet (`parliament`)**, with an independent **10-language switcher** (`zh`, `en`, `ja`, `ko`, `fr`, `de`, `es`, `pt`, `ru`, `ar`).
+- **Local-first & Auditable**: Positions, appointments/dismissals, confirmation checklists, rejections, memorials, inter-agent messages, and provider-reported token costs (never estimated) are stored locally in SQLite (`runs/monarch.sqlite`). API keys stay in `.env`.
 
 ---
 
-## Quickstart (M0 Skeleton)
+## 10-Minute Quickstart
+
+### 1. Install
 
 ```bash
 git clone https://github.com/hx2167564036-hash/research-crew.git
 cd research-crew
 git checkout monarch
 uv sync --extra dev
-.venv/bin/python -m monarchagents serve
 ```
 
-Run tests & lint:
+Or with standard `pip`:
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+```
+
+### 2. Configure API Keys (Optional if using local CLIs or Ollama)
+
+```bash
+cp .env.example .env
+# Add keys you use, e.g. DEEPSEEK_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, BAIFAN_API_KEY
+```
+
+### 3. Launch the Local Platform
+
+```bash
+.venv/bin/python -m monarchagents serve --host 127.0.0.1 --port 8000
+```
+
+Your browser opens `http://127.0.0.1:8000`:
+1. **Settings**: Register your CLI (`claude_code` / `codex` / `gemini_cli`) or API agents.
+2. **Appointments**: Appoint a **Cabinet** position (reports to Monarch) and one or more **Minister** positions (with explicit `scope` and allowed `tools`).
+3. **Overview**: Issue an edict → review and confirm the Cabinet's checklist item by item → inspect deliverables & acceptance verdicts in **Memorials** and full logs/costs in **Tasks**.
+
+---
+
+## Standalone Bundle (Optional)
+
+To build a single-file executable with PyInstaller:
+
+```bash
+pip install pyinstaller
+bash scripts/build_bundle.sh
+./dist/monarchagents serve
+```
+
+---
+
+## Development & Contributing
 
 ```bash
 .venv/bin/python -m pytest tests/ -q
 .venv/bin/python -m ruff check src tests
 ```
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for adding new themes, CLI adapters, or skills.
+
 ---
 
-## Architecture & Reuse
+## Architecture & History
 
-- `src/monarchagents/` — Court core (`core/`), CLI & API adapters (`adapters/`), MCP/skills registry (`tools/`), SQLite persistence (`storage/`), multi-culture themes (`themes/`), and FastAPI Web UI (`web/`).
-- `src/researchcrew/` — Preserved as the reusable LLM provider, fallback, routing, and mode foundation (imported directly by `monarchagents.adapters`).
-
-### History (ResearchCrew)
-
-MonarchAgents evolved from **ResearchCrew** (`main` branch, v0.1–v0.3): a LangGraph-based multi-agent research assistant featuring per-role model routing, automatic fallback/escalation, SQLite checkpoint resume, Ollama local models, and a live Web Studio. All ResearchCrew modules and tests remain intact and passing.
+- `src/monarchagents/` — Court core (`core/`), CLI & API adapters (`adapters/`), ToolRegistry / MCP client / GitHub skills installer (`tools/`), SQLite persistence (`storage/`), themes (`themes/`), 10-language locales (`locales/`), and FastAPI Web UI (`web/`).
+- `src/researchcrew/` — Preserved from **ResearchCrew** (`main` branch, v0.1–v0.3) and imported directly by `monarchagents.adapters` and `monarchagents.tools` for LLM provider routing, fallback, and web search/fetch.
