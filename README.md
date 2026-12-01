@@ -1,5 +1,7 @@
 # MonarchAgents
 
+**English** | [简体中文](README.zh-CN.md)
+
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Ruff](https://img.shields.io/badge/lint-ruff-blue)
@@ -17,13 +19,21 @@ You give high-level direction; an appointed **Cabinet** agent clarifies requirem
 - **Human-in-the-loop by design**: Nothing is dispatched until you confirm the Cabinet's checklist; nothing reaches you until the Cabinet verifies it. After 3 rejections (configurable), the Cabinet escalates to you (*Continue*, *Adjust Plan*, or *Accept As Is*).
 - **CLI + API + MCP + GitHub Skills**: Connect local coding CLIs (**Claude Code**, **Codex**, **Gemini CLI**) alongside **10 built-in API providers** (DeepSeek, OpenAI, Anthropic Claude, Google Gemini, OpenRouter, xAI Grok, Qwen, Kimi, GLM, Ollama) and custom relays. Attach **stdio MCP servers** or install **GitHub `SKILL.md` skills** directly in the UI.
 - **Pluggable Cultural Themes + 10 Languages**: Switch seamlessly between **Chinese Imperial Court (`zh_court`)**, **Western Royal Court (`en_royal`)**, and **Parliamentary Cabinet (`parliament`)**, with an independent **10-language switcher** (`zh`, `en`, `ja`, `ko`, `fr`, `de`, `es`, `pt`, `ru`, `ar`).
-- **Local-first & Auditable**: Positions, appointments/dismissals, confirmation checklists, rejections, memorials, inter-agent messages, and provider-reported token costs (never estimated) are stored locally in SQLite (`runs/monarch.sqlite`). API keys stay in `.env`.
+- **Local-first & Auditable**: Positions, appointments/dismissals, confirmation checklists, rejections, memorials, inter-agent messages, and provider-reported token costs (never estimated) are stored locally in SQLite. API keys stay in `.env`.
 
 ---
 
-## 10-Minute Quickstart
+## Quickstart
 
-### 1. Install
+### Option A: Desktop App (Recommended — No Python Setup Required)
+
+Download the latest release from [GitHub Releases](https://github.com/hx2167564036-hash/MonarchAgents/releases/latest):
+
+- **macOS (Apple Silicon / arm64)**: Unzip `MonarchAgents-macos-arm64.zip` and open `MonarchAgents.app`  
+  *(First launch on macOS: if Gatekeeper warns about an unsigned app, right-click `MonarchAgents.app` → **Open**, or run `xattr -dr com.apple.quarantine MonarchAgents.app`.)*
+- **Windows (x64)**: Unzip `MonarchAgents-windows-x64.zip` and double-click `MonarchAgents.exe`
+
+### Option B: Run from Source
 
 ```bash
 git clone https://github.com/hx2167564036-hash/MonarchAgents.git
@@ -38,34 +48,46 @@ python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 ```
 
-### 2. Configure API Keys (Optional if using local CLIs or Ollama)
+Configure API keys (optional if using local CLIs or Ollama):
 
 ```bash
 cp .env.example .env
 # Add keys you use, e.g. DEEPSEEK_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, BAIFAN_API_KEY
 ```
 
-### 3. Launch the Local Platform
+Launch the local platform (or desktop window with `desktop`):
 
 ```bash
 .venv/bin/python -m monarchagents serve --host 127.0.0.1 --port 8000
 ```
 
-Your browser opens `http://127.0.0.1:8000`:
-1. **Settings**: Register your CLI (`claude_code` / `codex` / `gemini_cli`) or API agents.
-2. **Appointments**: Appoint a **Cabinet** position (reports to Monarch) and one or more **Minister** positions (with explicit `scope` and allowed `tools`).
-3. **Overview**: Issue an edict → review and confirm the Cabinet's checklist item by item → inspect deliverables & acceptance verdicts in **Memorials** and full logs/costs in **Tasks**.
+First-run flow:
+1. **Onboarding**: Pick your language and cultural theme, then walk through the 5-step interactive tutorial.
+2. **Settings**: Register your CLI (`claude_code` / `codex` / `gemini_cli`) or API agents.
+3. **Appointments**: Appoint a **Cabinet** position (reports to Monarch) and one or more **Minister** positions (with explicit `scope` and allowed `tools`).
+4. **Overview**: Issue an edict → review and confirm the Cabinet's checklist item by item → inspect deliverables & acceptance verdicts in **Memorials** and full logs/costs in **Tasks**.
 
 ---
 
-## Standalone Bundle (Optional)
+## Real End-to-End Run Archives
 
-To build a single-file executable with PyInstaller:
+- [Real Codex CLI + API Run](examples/monarch-real-cli-run-2026-12-01.md) — `codex-cli` Minister + `baifan/deepseek-v4.1-flash-eco` Cabinet (`tsk_08ba6d7213`, `presented`).
+- [Real API Rejection & Escalation Run](examples/monarch-real-run-2026-12-01.md) — 3 Cabinet rejections + Monarch escalation resolution + provider-reported costs (`tsk_3208540069`).
+
+---
+
+## Build Desktop App Locally
 
 ```bash
-pip install pyinstaller
+# macOS (.app + .zip)
+uv sync --extra desktop
 bash scripts/build_bundle.sh
-./dist/monarchagents serve
+```
+
+```powershell
+# Windows (.exe + .zip)
+uv sync --extra desktop
+powershell -ExecutionPolicy Bypass -File scripts\build_windows.ps1
 ```
 
 ---
@@ -83,5 +105,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for adding new themes, CLI adapters, or s
 
 ## Architecture & History
 
-- `src/monarchagents/` — Court core (`core/`), CLI & API adapters (`adapters/`), ToolRegistry / MCP client / GitHub skills installer (`tools/`), SQLite persistence (`storage/`), themes (`themes/`), 10-language locales (`locales/`), and FastAPI Web UI (`web/`).
-- `src/researchcrew/` — Preserved from **ResearchCrew** (`main` branch, v0.1–v0.3) and imported directly by `monarchagents.adapters` and `monarchagents.tools` for LLM provider routing, fallback, and web search/fetch.
+- `src/monarchagents/` — Court core (`core/`), CLI & API adapters (`adapters/`), ToolRegistry / MCP client / GitHub skills installer (`tools/`), SQLite persistence (`storage/`), themes (`themes/`), 10-language locales (`locales/`), FastAPI Web UI (`web/`), and desktop launcher (`desktop.py`).
+- `src/researchcrew/` — Preserved from **ResearchCrew** (`v0.1–v0.3`) and imported directly by `monarchagents.adapters` and `monarchagents.tools` for LLM provider routing, fallback, and web search/fetch.
