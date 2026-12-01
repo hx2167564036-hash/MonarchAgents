@@ -1,5 +1,13 @@
-"""Tool registry interface for MCP servers and GitHub-installed skills."""
+"""Tool registry, MCP client, and GitHub skills installer."""
 
-from __future__ import annotations
+from .mcp import MCPClient, register_mcp_tools
+from .registry import ToolRegistry, ToolSpec
+from .skills import SkillManager
 
-__all__: list[str] = []
+__all__ = [
+    "MCPClient",
+    "SkillManager",
+    "ToolRegistry",
+    "ToolSpec",
+    "register_mcp_tools",
+]

@@ -14,6 +14,7 @@ from .. import DEFAULT_BUDGET_LIMIT, DEFAULT_REJECTION_THRESHOLD
 from ..core import CourtEngine
 from ..storage import DEFAULT_DB_PATH, get_connection, init_db
 from ..themes import DEFAULT_THEME, THEMES, get_theme, list_themes
+from ..tools import MCPClient, register_mcp_tools
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -58,6 +59,20 @@ class ConfirmChecklistRequest(BaseModel):
 class ResolveEscalationRequest(BaseModel):
     decision: str  # continue | adjust_plan | accept_as_is
     notes: str = ""
+
+
+class SkillInstallRequest(BaseModel):
+    repo_url: str
+
+
+class SkillToggleRequest(BaseModel):
+    enabled: bool
+
+
+class MCPConnectRequest(BaseModel):
+    name: str
+    command: str
+    args: list[str] = []
 
 
 def _load_settings(settings_path: Path) -> dict[str, Any]:
@@ -253,6 +268,44 @@ def create_app(
         try:
             return engine.resolve_escalation(task_id, req.decision, notes=req.notes)
         except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    # --- M2: Tools, GitHub Skills, MCP --------------------------------------
+    @app.get("/api/tools")
+    def api_list_tools() -> dict[str, Any]:
+        return {
+            "tools": [
+                {"name": t.name, "description": t.description, "source": t.source}
+                for t in engine.registry.list_tools()
+            ]
+        }
+
+    @app.get("/api/skills")
+    def api_list_skills() -> dict[str, Any]:
+        return {"skills": engine.skills.list_skills()}
+
+    @app.post("/api/skills/install", status_code=201)
+    def api_install_skill(req: SkillInstallRequest) -> dict[str, Any]:
+        try:
+            installed = engine.skills.install_from_github(req.repo_url)
+            return {"installed": installed}
+        except (ValueError, RuntimeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/skills/{name}/toggle")
+    def api_toggle_skill(name: str, req: SkillToggleRequest) -> dict[str, Any]:
+        try:
+            return engine.skills.set_enabled(name, req.enabled)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.post("/api/mcp/connect")
+    def api_connect_mcp(req: MCPConnectRequest) -> dict[str, Any]:
+        try:
+            client = MCPClient(command=req.command, args=req.args)
+            registered = register_mcp_tools(req.name, client, engine.registry)
+            return {"server": req.name, "registered_tools": registered}
+        except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     return app

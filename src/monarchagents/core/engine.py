@@ -10,6 +10,7 @@ from typing import Any
 from .. import DEFAULT_REJECTION_THRESHOLD
 from ..adapters import AgentResult, APIAdapter, BaseAdapter, CLIAdapter
 from ..storage import DEFAULT_DB_PATH, CourtRepository
+from ..tools import SkillManager, ToolRegistry
 
 
 def _extract_json_block(text: str) -> dict[str, Any]:
@@ -43,9 +44,16 @@ class CourtEngine:
         self,
         db_path: Path | str = DEFAULT_DB_PATH,
         adapter_factory: Any | None = None,
+        registry: ToolRegistry | None = None,
+        skills_dir: Path | str | None = None,
     ) -> None:
         self.repo = CourtRepository(db_path)
         self._adapter_factory = adapter_factory
+        self.registry = registry if registry is not None else ToolRegistry()
+        resolved_skills = (
+            Path(skills_dir) if skills_dir else Path(db_path).parent / "skills"
+        )
+        self.skills = SkillManager(skills_dir=resolved_skills, registry=self.registry)
 
     def build_adapter(self, agent: dict[str, Any]) -> BaseAdapter:
         """Instantiate a CLI or API adapter from a stored agent record."""
@@ -251,7 +259,22 @@ class CourtEngine:
                 f"Task: {subtask['edict']}\n"
                 f"Acceptance standard: {standard}{rework_note}"
             )
-            m_res = minister_adapter.dispatch(minister_prompt)
+            if isinstance(minister_adapter, APIAdapter):
+                allowed = pos.get("tools") or None
+                m_res = minister_adapter.dispatch(
+                    minister_prompt,
+                    tools=self.registry,
+                    allowed_tools=allowed,
+                    on_tool_call=lambda tname, targs, tout: self.repo.log_message(
+                        parent_task_id,
+                        from_role=pos["id"],
+                        to_role="tools",
+                        channel="direct",
+                        content=f"Called {tname}({targs}) -> {tout[:200]}",
+                    ),
+                )
+            else:
+                m_res = minister_adapter.dispatch(minister_prompt)
             self._record_agent_cost(parent_task_id, agent["id"], m_res)
             self.repo.record_memorial(
                 subtask["id"], pos["id"], m_res.content, verdict="pending"
