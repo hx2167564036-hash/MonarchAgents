@@ -12,6 +12,7 @@ from pydantic import BaseModel
 
 from .. import DEFAULT_BUDGET_LIMIT, DEFAULT_REJECTION_THRESHOLD
 from ..core import CourtEngine
+from ..locales import DEFAULT_LANGUAGE, LOCALES, get_locale
 from ..storage import DEFAULT_DB_PATH, get_connection, init_db
 from ..themes import DEFAULT_THEME, THEMES, get_theme, list_themes
 from ..tools import MCPClient, register_mcp_tools
@@ -21,6 +22,10 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 class ThemeUpdateRequest(BaseModel):
     theme_id: str
+
+
+class LanguageUpdateRequest(BaseModel):
+    language_id: str
 
 
 class AgentCreateRequest(BaseModel):
@@ -85,6 +90,7 @@ def _load_settings(settings_path: Path) -> dict[str, Any]:
     if not settings_path.exists():
         return {
             "theme_id": DEFAULT_THEME,
+            "language_id": DEFAULT_LANGUAGE,
             "rejection_threshold": DEFAULT_REJECTION_THRESHOLD,
             "budget_limit": DEFAULT_BUDGET_LIMIT,
         }
@@ -96,6 +102,7 @@ def _load_settings(settings_path: Path) -> dict[str, Any]:
         pass
     return {
         "theme_id": DEFAULT_THEME,
+        "language_id": DEFAULT_LANGUAGE,
         "rejection_threshold": DEFAULT_REJECTION_THRESHOLD,
         "budget_limit": DEFAULT_BUDGET_LIMIT,
     }
@@ -143,6 +150,12 @@ def create_app(
         active = get_theme(settings.get("theme_id"))
         return {"active_theme": active["id"], "themes": list_themes()}
 
+    @app.get("/api/locales")
+    def api_locales() -> dict[str, Any]:
+        settings = _load_settings(settings_path)
+        active = get_locale(settings.get("language_id"))
+        return {"active_language": active["id"], "languages": list(LOCALES.values())}
+
     @app.get("/api/settings")
     def api_get_settings() -> dict[str, Any]:
         return _load_settings(settings_path)
@@ -169,6 +182,17 @@ def create_app(
         settings["theme_id"] = req.theme_id
         _save_settings(settings_path, settings)
         return {"theme_id": req.theme_id, "theme": get_theme(req.theme_id)}
+
+    @app.post("/api/settings/language")
+    def api_set_language(req: LanguageUpdateRequest) -> dict[str, Any]:
+        if req.language_id not in LOCALES:
+            raise HTTPException(
+                status_code=400, detail=f"Unknown language_id: {req.language_id!r}"
+            )
+        settings = _load_settings(settings_path)
+        settings["language_id"] = req.language_id
+        _save_settings(settings_path, settings)
+        return {"language_id": req.language_id, "language": get_locale(req.language_id)}
 
     @app.get("/api/overview")
     def api_overview() -> dict[str, Any]:

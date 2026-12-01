@@ -8,6 +8,13 @@ from fastapi.testclient import TestClient
 
 from monarchagents import DEFAULT_BUDGET_LIMIT, DEFAULT_REJECTION_THRESHOLD, NEUTRAL_ROLES
 from monarchagents.adapters import BUILTIN_PROVIDERS, SUPPORTED_CLI_ADAPTERS
+from monarchagents.locales import (
+    DEFAULT_LANGUAGE,
+    LOCALES,
+    LOCALE_TERM_KEYS,
+    THEME_TERM_KEYS,
+    get_locale,
+)
 from monarchagents.storage import TABLES, init_db
 from monarchagents.themes import THEMES, get_theme
 from monarchagents.web import create_app
@@ -28,6 +35,62 @@ def test_themes_share_identical_neutral_keys():
     for tid, theme in THEMES.items():
         assert set(theme["terms"].keys()) == base_keys, f"Key mismatch in {tid}"
         assert theme["css_vars"]
+
+
+def test_locales_share_identical_keys_and_split():
+    # 10 mainstream languages, identical generic-UI key sets.
+    assert set(LOCALES) == {
+        "zh", "en", "ja", "ko", "fr", "de", "es", "pt", "ru", "ar",
+    }
+    assert DEFAULT_LANGUAGE == "zh"
+    base_keys = set(get_locale("zh")["terms"].keys())
+    assert base_keys == set(LOCALE_TERM_KEYS)
+    for lid, locale in LOCALES.items():
+        assert set(locale["terms"].keys()) == base_keys, f"Key mismatch in {lid}"
+        assert locale["name"] and locale["native_name"]
+        assert isinstance(locale["rtl"], bool)
+    assert [lid for lid, loc in LOCALES.items() if loc["rtl"]] == ["ar"]
+    # Theme-owned terms (专用语) and locale terms are disjoint by construction.
+    assert set(THEME_TERM_KEYS).isdisjoint(set(LOCALE_TERM_KEYS))
+    assert set(get_theme("zh_court")["terms"].keys()) == set(THEME_TERM_KEYS)
+
+
+def test_locale_placeholders_only_reference_known_keys():
+    import re
+
+    allowed = (
+        set(THEME_TERM_KEYS) | set(LOCALE_TERM_KEYS) | {"n", "status", "thr"}
+    )
+    for lid, locale in LOCALES.items():
+        for key, value in locale["terms"].items():
+            for ph in re.findall(r"\{([a-z_]+)\}", value):
+                assert ph in allowed, f"{lid}.{key}: unknown {{{ph}}}"
+
+
+def test_web_locale_switching(tmp_path):
+    app = create_app(db_path=tmp_path / "monarch.sqlite")
+    client = TestClient(app)
+
+    locales = client.get("/api/locales")
+    assert locales.status_code == 200
+    payload = locales.json()
+    assert payload["active_language"] == "zh"
+    assert {lang["id"] for lang in payload["languages"]} == set(LOCALES)
+    assert all("terms" in lang for lang in payload["languages"])
+    ja = next(lang for lang in payload["languages"] if lang["id"] == "ja")
+    assert ja["terms"]["issue_edict"] == "勅令を出す"
+
+    themes = client.get("/api/themes")
+    assert len(themes.json()["themes"][0]["terms"]) == len(THEME_TERM_KEYS)
+
+    switched = client.post("/api/settings/language", json={"language_id": "ja"})
+    assert switched.status_code == 200
+    assert switched.json()["language_id"] == "ja"
+    settings = client.get("/api/settings").json()
+    assert settings["language_id"] == "ja"
+
+    bad = client.post("/api/settings/language", json={"language_id": "xx"})
+    assert bad.status_code == 400
 
 
 def test_sqlite_init_creates_all_seven_tables(tmp_path):

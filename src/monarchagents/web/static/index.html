@@ -373,6 +373,8 @@
       <div class="sidebar-foot">
         <label id="theme-label"></label>
         <select id="theme-select"></select>
+        <label id="language-label" style="margin-top:10px;"></label>
+        <select id="language-select"></select>
       </div>
     </aside>
     <div class="main-area">
@@ -404,7 +406,7 @@
     const STEP_ICONS = ["👑", "📋", "✅", "🐎", "⚒️", "🔍", "📜"];
     const TRANSIENT = new Set(["clarifying", "dispatched", "in_progress", "awaiting_acceptance"]);
     const state = {
-      themes: [], activeTheme: null, activeTab: "overview",
+      themes: [], activeTheme: null, locales: [], activeLocale: null, activeTab: "overview",
       overview: null, agents: [], positions: [], tasks: [],
       selectedTaskDetail: null, memorials: [], skills: [], tools: [], settings: null,
       chkState: {}, // { taskId: { idx: { confirmed, editing, title, standard } } }
@@ -412,11 +414,27 @@
     };
 
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    const term = (k, vars) => {
+    const rawTerm = (k) => {
+      // Theme-owned terms (专用语) win; everything else comes from the locale.
       let s = state.activeTheme?.terms?.[k];
+      if (s == null) s = state.activeLocale?.terms?.[k];
+      return s;
+    };
+    const term = (k, vars) => {
+      let s = rawTerm(k);
       if (s == null) s = k;
       if (vars) for (const [kk, vv] of Object.entries(vars)) s = s.replaceAll("{" + kk + "}", String(vv));
+      // Resolve {theme-term} placeholders (e.g. {monarch_address}, {minister})
+      // against the active theme/locale, one pass, no recursion into values.
+      s = s.replace(/\{([a-z_]+)\}/g, (m, kk) => {
+        const v = rawTerm(kk);
+        return v == null ? m : v;
+      });
       return s;
+    };
+    const applyLocale = (loc) => {
+      document.documentElement.lang = loc?.id || "zh";
+      document.documentElement.dir = loc?.rtl ? "rtl" : "ltr";
     };
     const applyThemeVars = (t) => Object.entries(t.css_vars || {}).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
     const assets = () => state.activeTheme?.assets || {};
@@ -1155,6 +1173,7 @@
       if (!state.activeTheme) return;
       document.getElementById("app-tagline").textContent = term("app_tagline");
       document.getElementById("theme-label").textContent = term("theme_label");
+      document.getElementById("language-label").textContent = term("language_label");
       const bm = assets().brand_mark || term("monarch").trim().slice(0, 1);
       const sealEl = document.getElementById("brand-seal");
       sealEl.innerHTML = bm === "portcullis" ? PORTCULLIS_SVG : esc(bm);
@@ -1211,6 +1230,25 @@
             toast(term("toast_theme_saved"), "ok");
             render();
           } catch (e) { toast(e.message, "err"); sel.value = state.activeTheme.id; }
+        };
+        const localeData = await api("/api/locales");
+        state.locales = localeData.languages || [];
+        const langSel = document.getElementById("language-select");
+        langSel.innerHTML = state.locales.map((l) => `<option value="${l.id}">${l.native_name}</option>`).join("");
+        langSel.value = localeData.active_language;
+        state.activeLocale = state.locales.find((l) => l.id === localeData.active_language) || state.locales[0];
+        applyLocale(state.activeLocale);
+        langSel.onchange = async () => {
+          try {
+            const res = await api("/api/settings/language", {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ language_id: langSel.value }),
+            });
+            state.activeLocale = state.locales.find((l) => l.id === res.language_id) || res.language;
+            applyLocale(state.activeLocale);
+            toast(term("toast_language_saved"), "ok");
+            render();
+          } catch (e) { toast(e.message, "err"); langSel.value = state.activeLocale.id; }
         };
         document.getElementById("quick-edict-btn").onclick = () => {
           state.activeTab = "overview";
