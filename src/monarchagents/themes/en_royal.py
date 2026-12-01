@@ -1,0 +1,37 @@
+"""Western Royal Court theme (default for en)."""
+
+THEME = {
+    "id": "en_royal",
+    "name": "Western Royal Court",
+    "language": "en",
+    "terms": {
+        "app_tagline": "You are the monarch, they are the agents.",
+        "monarch": "Your Majesty",
+        "cabinet": "Chief Minister",
+        "minister": "Courtier",
+        "memorial": "Petition",
+        "appointments": "Privy Council",
+        "overview": "Royal Court Overview",
+        "tasks": "Task Hall",
+        "checklist": "Checklist Confirmation",
+        "skills": "Skill Armory",
+        "settings": "Settings",
+        "issue_edict": "Issue Royal Decree",
+        "status_idle": "Idle",
+        "status_running": "In Progress",
+        "status_rejected": "Returned",
+        "status_suspended": "Suspended",
+        "empty_overview": "The court is ready. No positions appointed or decrees issued yet.",
+        "theme_label": "Theme",
+    },
+    "css_vars": {
+        "--bg": "#0b1120",
+        "--bg-elev": "#111a2e",
+        "--bg-card": "#17233d",
+        "--border": "#2a3b61",
+        "--text": "#f1f5f9",
+        "--text-muted": "#94a3b8",
+        "--accent": "#3b82f6",
+        "--accent-secondary": "#f59e0b",
+    },
+}

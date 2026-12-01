@@ -1,0 +1,37 @@
+"""Parliamentary Cabinet theme."""
+
+THEME = {
+    "id": "parliament",
+    "name": "议会内阁 (Parliament)",
+    "language": "zh",
+    "terms": {
+        "app_tagline": "首相统筹内阁与各部，协同交付每一项动议。",
+        "monarch": "首相",
+        "cabinet": "内阁秘书长",
+        "minister": "各部大臣",
+        "memorial": "内阁文件",
+        "appointments": "任命委员会",
+        "overview": "议会总览",
+        "tasks": "议程大厅",
+        "checklist": "清单确认",
+        "skills": "工具与技能",
+        "settings": "设置",
+        "issue_edict": "提出动议",
+        "status_idle": "待命",
+        "status_running": "办理中",
+        "status_rejected": "退回重议",
+        "status_suspended": "停职",
+        "empty_overview": "议会内阁已就绪，尚未任命各部大臣或提出动议。",
+        "theme_label": "界面主题",
+    },
+    "css_vars": {
+        "--bg": "#0e1713",
+        "--bg-elev": "#14221c",
+        "--bg-card": "#1a2c24",
+        "--border": "#2d4a3d",
+        "--text": "#f3f1e8",
+        "--text-muted": "#a6b8ae",
+        "--accent": "#10b981",
+        "--accent-secondary": "#d9c27e",
+    },
+}

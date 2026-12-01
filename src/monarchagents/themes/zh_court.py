@@ -1,0 +1,37 @@
+"""Chinese Imperial Court theme (default for zh)."""
+
+THEME = {
+    "id": "zh_court",
+    "name": "中国朝廷",
+    "language": "zh",
+    "terms": {
+        "app_tagline": "你当君主，agents 替你办事。",
+        "monarch": "君主",
+        "cabinet": "内阁大臣",
+        "minister": "臣子",
+        "memorial": "奏折",
+        "appointments": "吏部",
+        "overview": "朝堂总览",
+        "tasks": "任务大厅",
+        "checklist": "清单确认",
+        "skills": "技能库",
+        "settings": "设置",
+        "issue_edict": "下旨意",
+        "status_idle": "空闲",
+        "status_running": "执行中",
+        "status_rejected": "被打回",
+        "status_suspended": "停职",
+        "empty_overview": "朝堂初立，尚未任命官位或下达旨意。",
+        "theme_label": "界面主题",
+    },
+    "css_vars": {
+        "--bg": "#140e0e",
+        "--bg-elev": "#1d1313",
+        "--bg-card": "#261818",
+        "--border": "#4a2c2c",
+        "--text": "#f7efe4",
+        "--text-muted": "#c9b3a0",
+        "--accent": "#d93829",
+        "--accent-secondary": "#eab308",
+    },
+}

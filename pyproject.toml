@@ -42,11 +42,12 @@ dev = [
 ]
 
 [project.scripts]
+monarchagents = "monarchagents.cli:main"
 researchcrew = "researchcrew.main:main"
 researchcrew-web = "researchcrew.web:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/researchcrew"]
+packages = ["src/monarchagents", "src/researchcrew"]
 
 [tool.ruff]
 line-length = 100

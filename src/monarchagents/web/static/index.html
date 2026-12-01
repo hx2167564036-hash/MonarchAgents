@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MonarchAgents</title>
+  <style>
+    :root {
+      --bg: #140e0e;
+      --bg-elev: #1d1313;
+      --bg-card: #261818;
+      --border: #4a2c2c;
+      --text: #f7efe4;
+      --text-muted: #c9b3a0;
+      --accent: #d93829;
+      --accent-secondary: #eab308;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 24px;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .seal {
+      width: 34px; height: 34px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+      display: grid; place-items: center; font-weight: 800; color: #fff;
+    }
+    .brand h1 { margin: 0; font-size: 17px; }
+    .brand p { margin: 0; font-size: 12px; color: var(--text-muted); }
+    select, button {
+      background: var(--bg-card); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 6px 12px; font-size: 13px; cursor: pointer;
+    }
+    nav {
+      display: flex; gap: 8px; padding: 10px 24px;
+      background: var(--bg-elev); border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .nav-btn.active {
+      border-color: var(--accent);
+      background: var(--bg-card);
+      color: var(--accent-secondary);
+      font-weight: 700;
+    }
+    main { max-width: 1120px; width: 100%; margin: 24px auto; padding: 0 24px; }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px; margin-bottom: 16px;
+    }
+    .org-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
+    @media (max-width: 760px) { .org-row { grid-template-columns: 1fr; } }
+    .role-box {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px;
+    }
+    .role-title { font-weight: 700; color: var(--accent-secondary); margin-bottom: 4px; }
+    .muted { color: var(--text-muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="seal">M</div>
+      <div>
+        <h1>MonarchAgents</h1>
+        <p id="app-tagline">...</p>
+      </div>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <span id="theme-label" class="muted"></span>
+      <select id="theme-select"></select>
+    </div>
+  </header>
+
+  <nav id="nav-bar"></nav>
+  <main id="main-content"></main>
+
+  <script type="module">
+    const NAV_KEYS = ["overview", "tasks", "checklist", "memorial", "appointments", "skills", "settings"];
+    const state = { themes: [], activeTheme: null, activeTab: "overview", overview: null };
+
+    function applyThemeVars(theme) {
+      const root = document.documentElement;
+      Object.entries(theme.css_vars || {}).forEach(([k, v]) => root.style.setProperty(k, v));
+    }
+
+    function term(key) {
+      return state.activeTheme?.terms?.[key] || key;
+    }
+
+    function render() {
+      if (!state.activeTheme) return;
+      document.getElementById("app-tagline").textContent = term("app_tagline");
+      document.getElementById("theme-label").textContent = term("theme_label");
+
+      const nav = document.getElementById("nav-bar");
+      nav.innerHTML = NAV_KEYS.map((k) =>
+        `<button class="nav-btn ${state.activeTab === k ? "active" : ""}" data-tab="${k}">${term(k)}</button>`
+      ).join("");
+      nav.querySelectorAll(".nav-btn").forEach((b) => {
+        b.addEventListener("click", () => { state.activeTab = b.dataset.tab; render(); });
+      });
+
+      const main = document.getElementById("main-content");
+      if (state.activeTab === "overview") {
+        const counts = state.overview?.counts || { agents: 0, positions: 0, tasks: 0 };
+        main.innerHTML = `
+          <div class="card">
+            <h2 style="margin-top:0;">${term("overview")}</h2>
+            <p class="muted">${term("empty_overview")}</p>
+            <div class="org-row">
+              <div class="role-box">
+                <div class="role-title">${term("monarch")}</div>
+                <div class="muted">${term("issue_edict")}</div>
+              </div>
+              <div class="role-box">
+                <div class="role-title">${term("cabinet")}</div>
+                <div class="muted">${counts.positions} ${term("appointments")}</div>
+              </div>
+              <div class="role-box">
+                <div class="role-title">${term("minister")}</div>
+                <div class="muted">${counts.agents} agents · ${counts.tasks} ${term("tasks")}</div>
+              </div>
+            </div>
+          </div>`;
+      } else {
+        main.innerHTML = `<div class="card"><h2 style="margin-top:0;">${term(state.activeTab)}</h2><p class="muted">M0 skeleton ready.</p></div>`;
+      }
+    }
+
+    async function init() {
+      const [themeData, overviewData] = await Promise.all([
+        fetch("/api/themes").then((r) => r.json()),
+        fetch("/api/overview").then((r) => r.json()),
+      ]);
+      state.themes = themeData.themes || [];
+      state.overview = overviewData;
+      const sel = document.getElementById("theme-select");
+      sel.innerHTML = state.themes.map((t) => `<option value="${t.id}">${t.name}</option>`).join("");
+      sel.value = themeData.active_theme;
+      state.activeTheme = state.themes.find((t) => t.id === themeData.active_theme) || state.themes[0];
+      applyThemeVars(state.activeTheme);
+
+      sel.addEventListener("change", async () => {
+        const res = await fetch("/api/settings/theme", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ theme_id: sel.value }),
+        }).then((r) => r.json());
+        state.activeTheme = res.theme;
+        applyThemeVars(state.activeTheme);
+        render();
+      });
+
+      render();
+    }
+    init();
+  </script>
+</body>
+</html>
