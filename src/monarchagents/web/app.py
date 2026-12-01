@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
 
 from .. import DEFAULT_BUDGET_LIMIT, DEFAULT_REJECTION_THRESHOLD
@@ -59,6 +59,12 @@ class ConfirmChecklistRequest(BaseModel):
 class ResolveEscalationRequest(BaseModel):
     decision: str  # continue | adjust_plan | accept_as_is
     notes: str = ""
+
+
+class SettingsUpdateRequest(BaseModel):
+    rejection_threshold: int | None = None
+    budget_limit: float | None = None
+    clear_budget_limit: bool = False
 
 
 class SkillInstallRequest(BaseModel):
@@ -123,6 +129,14 @@ def create_app(
             raise HTTPException(status_code=404, detail="UI not found")
         return HTMLResponse(html_file.read_text(encoding="utf-8"))
 
+    @app.get("/assets/{filename}")
+    def serve_asset(filename: str) -> FileResponse:
+        asset_path = (STATIC_DIR / "assets" / filename).resolve()
+        assets_root = (STATIC_DIR / "assets").resolve()
+        if not str(asset_path).startswith(str(assets_root)) or not asset_path.is_file():
+            raise HTTPException(status_code=404, detail="Asset not found")
+        return FileResponse(asset_path)
+
     @app.get("/api/themes")
     def api_themes() -> dict[str, Any]:
         settings = _load_settings(settings_path)
@@ -132,6 +146,18 @@ def create_app(
     @app.get("/api/settings")
     def api_get_settings() -> dict[str, Any]:
         return _load_settings(settings_path)
+
+    @app.post("/api/settings")
+    def api_update_settings(req: SettingsUpdateRequest) -> dict[str, Any]:
+        settings = _load_settings(settings_path)
+        if req.rejection_threshold is not None and req.rejection_threshold >= 1:
+            settings["rejection_threshold"] = req.rejection_threshold
+        if req.clear_budget_limit:
+            settings["budget_limit"] = None
+        elif req.budget_limit is not None:
+            settings["budget_limit"] = req.budget_limit
+        _save_settings(settings_path, settings)
+        return settings
 
     @app.post("/api/settings/theme")
     def api_set_theme(req: ThemeUpdateRequest) -> dict[str, Any]:
@@ -222,6 +248,14 @@ def create_app(
     @app.get("/api/tasks")
     def api_list_tasks() -> dict[str, Any]:
         return {"tasks": engine.repo.list_tasks()}
+
+    @app.get("/api/memorials")
+    def api_list_all_memorials() -> dict[str, Any]:
+        with get_connection(resolved_db) as conn:
+            rows = conn.execute(
+                "SELECT * FROM memorials ORDER BY created_at DESC"
+            ).fetchall()
+        return {"memorials": [dict(r) for r in rows]}
 
     @app.post("/api/tasks", status_code=201)
     def api_submit_edict(req: EdictCreateRequest) -> dict[str, Any]:
