@@ -45,6 +45,10 @@ def test_theme_translations_cover_moved_keys():
         "monarch", "cabinet", "minister", "memorial", "appointments",
         "court_roster", "feed_title", "onboard_title", "app_tagline",
         "hall_eyebrow", "monarch_address",
+        # Descriptive copy is theme-specific too (each theme describes
+        # its own monarch/cabinet in its own imagery).
+        "monarch_desc", "cabinet_desc", "hero_subtitle", "roster_sub",
+        "empty_overview", "feed_empty",
     }
     assert set(THEME_TERM_KEYS) == {
         "seal_monarch", "seal_cabinet", "seal_minister", "edict_stamp",
@@ -54,15 +58,54 @@ def test_theme_translations_cover_moved_keys():
     # Only the seals/stamps stay in the theme's own language.
     for tid, theme in THEMES.items():
         assert set(theme["terms"].keys()) == set(THEME_TERM_KEYS), tid
-    # zh_court needs no translations: the generic packs are its own words.
-    assert get_theme("zh_court").get("translations", {}) == {}
-    # parliament and en_royal translate their names per language.
-    for tid, langs in (("parliament", ("zh", "en")), ("en_royal", ("en", "zh"))):
+    # Every translations map only holds moved keys, with non-empty values.
+    from monarchagents.locales import LOCALES
+    all_langs = set(LOCALES)
+    for tid, theme in THEMES.items():
+        tr = theme.get("translations", {})
+        assert set(tr) <= all_langs, tid
+        for lang, vals in tr.items():
+            assert set(vals) <= moved, (tid, lang)
+            assert all(isinstance(v, str) and v for v in vals.values())
+
+    def resolved(tid, lang, key):
+        t = get_theme(tid)
+        v = t.get("translations", {}).get(lang, {}).get(key)
+        return v if v is not None else LOCALES[lang]["terms"][key]
+
+    # zh_court: 9 languages (zh is its own generic pack, so no zh map).
+    # en holds only the 6 descriptions; the other 8 hold the 5 keys that
+    # differ from the (ermine-flavoured) generic packs.
+    zh_tr = get_theme("zh_court").get("translations", {})
+    assert set(zh_tr) == all_langs - {"zh"}
+    assert set(zh_tr["en"]) == {
+        "monarch_desc", "cabinet_desc", "hero_subtitle", "roster_sub",
+        "empty_overview", "feed_empty",
+    }
+    for lang in ("ja", "ko", "fr", "de", "es", "pt", "ru", "ar"):
+        assert set(zh_tr[lang]) == {
+            "monarch", "app_tagline", "monarch_desc", "cabinet_desc",
+            "hero_subtitle",
+        }, lang
+    assert "dragon robe" in zh_tr["en"]["monarch_desc"]
+    # The three themes describe the monarch differently in every language.
+    for lang in all_langs - {"zh"}:
+        descs = {resolved(t, lang, "monarch_desc")
+                 for t in ("zh_court", "en_royal", "parliament")}
+        assert len(descs) == 3, lang
+    # parliament and en_royal translate their names in every language;
+    # the zh/en maps hold all 22 moved keys, the other 8 hold only the
+    # keys that differ from the generic packs.
+    for tid in ("parliament", "en_royal"):
         tr = get_theme(tid).get("translations", {})
-        assert set(tr) == set(langs), tid
-        for lang, terms in tr.items():
-            assert set(terms) == moved, f"{tid}.{lang}"
-            assert all(isinstance(v, str) and v for v in terms.values())
+        assert set(tr) == all_langs, tid
+        for lang in ("zh", "en"):
+            assert set(tr[lang]) == moved, f"{tid}.{lang}"
+    # Spot checks for the 8 new languages.
+    assert get_theme("parliament")["translations"]["ja"]["monarch"] == "首相"
+    assert get_theme("parliament")["translations"]["ar"]["monarch"] == "رئيس الوزراء"
+    assert get_theme("en_royal")["translations"]["ja"]["monarch"] == "国王"
+    assert get_theme("en_royal")["translations"]["ru"]["monarch"] == "Король"
     # Theme-specific names differ from the generic packs.
     assert get_theme("parliament")["translations"]["zh"]["monarch"] == "首相"
     assert get_theme("parliament")["translations"]["en"]["monarch"] == "Prime Minister"
@@ -88,6 +131,32 @@ def test_theme_names_cover_all_languages():
     assert THEMES["parliament"]["names"]["en"] == "Parliamentary Cabinet"
     assert THEMES["parliament"]["names"]["zh"] == "议会内阁"
     assert THEMES["en_royal"]["names"]["zh"] == "西方王廷"
+
+
+def test_role_names_use_placeholders_in_zh_en():
+    # Role titles inside generic sentences must be placeholders so they
+    # follow the theme (parliament's cabinet is not 内阁大臣 / Chief Minister).
+    zh = LOCALES["zh"]["terms"]
+    for key in (
+        "edict_helper", "roster_hint", "conn_cabinet", "conn_dispatch",
+        "step_5_sub", "step_note", "checklist_title", "onboard_s2",
+        "onboard_s3", "toast_dispatched", "loading_dispatch",
+    ):
+        v = zh[key]
+        assert "内阁大臣" not in v and "臣子" not in v and "陛下" not in v, f"zh.{key}"
+        assert "{" in v and "}" in v, f"zh.{key} has no placeholder"
+    en = LOCALES["en"]["terms"]
+    for key in (
+        "edict_helper", "roster_hint", "conn_dispatch", "step_1_sub",
+        "step_5_sub", "onboard_s2", "onboard_s3", "toast_dispatched",
+        "loading_dispatch",
+    ):
+        v = en[key]
+        assert "Chief Minister" not in v, f"en.{key}"
+        assert "courtier" not in v.lower(), f"en.{key}"
+        assert "{" in v and "}" in v, f"en.{key} has no placeholder"
+    assert "{cabinet}" in zh["onboard_s2"] and "{minister}" in zh["onboard_s3"]
+    assert "{cabinet}" in en["onboard_s2"] and "{minister}" in en["onboard_s3"]
 
 
 def test_status_keys_cover_all_badge_values():
@@ -152,7 +221,10 @@ def test_web_locale_switching(tmp_path):
     by_id = {t["id"]: t for t in themes.json()["themes"]}
     assert by_id["parliament"]["translations"]["en"]["monarch"] == "Prime Minister"
     assert by_id["parliament"]["translations"]["zh"]["monarch"] == "首相"
-    assert by_id["zh_court"]["translations"] == {}
+    assert set(by_id["zh_court"]["translations"]) == {
+        "en", "ja", "ko", "fr", "de", "es", "pt", "ru", "ar",
+    }
+    assert "dragon robe" in by_id["zh_court"]["translations"]["en"]["monarch_desc"]
 
     switched = client.post("/api/settings/language", json={"language_id": "ja"})
     assert switched.status_code == 200
