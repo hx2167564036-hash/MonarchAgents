@@ -11,6 +11,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
 from .. import DEFAULT_BUDGET_LIMIT, DEFAULT_REJECTION_THRESHOLD
+from ..core import CourtEngine
 from ..storage import DEFAULT_DB_PATH, get_connection, init_db
 from ..themes import DEFAULT_THEME, THEMES, get_theme, list_themes
 
@@ -19,6 +20,44 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 class ThemeUpdateRequest(BaseModel):
     theme_id: str
+
+
+class AgentCreateRequest(BaseModel):
+    name: str
+    adapter_type: str  # 'cli' | 'api'
+    config: dict[str, Any] = {}
+    notes: str = ""
+
+
+class PositionCreateRequest(BaseModel):
+    title_key: str
+    scope: str
+    reports_to: str = "cabinet"
+    agent_id: str | None = None
+    tools: list[str] = []
+    budget_limit: float | None = None
+    reason: str = "Appointed by monarch"
+
+
+class DismissRequest(BaseModel):
+    reason: str = "Dismissed by monarch"
+    new_position_id: str | None = None
+
+
+class EdictCreateRequest(BaseModel):
+    edict: str
+    rejection_threshold: int = DEFAULT_REJECTION_THRESHOLD
+    budget_limit: float | None = None
+
+
+class ConfirmChecklistRequest(BaseModel):
+    items: list[dict[str, Any]] | None = None
+    user_notes: str = ""
+
+
+class ResolveEscalationRequest(BaseModel):
+    decision: str  # continue | adjust_plan | accept_as_is
+    notes: str = ""
 
 
 def _load_settings(settings_path: Path) -> dict[str, Any]:
@@ -48,14 +87,19 @@ def _save_settings(settings_path: Path, settings: dict[str, Any]) -> None:
     )
 
 
-def create_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
+def create_app(
+    db_path: Path | str = DEFAULT_DB_PATH,
+    adapter_factory: Any | None = None,
+) -> FastAPI:
     """Create the MonarchAgents FastAPI app and initialize SQLite."""
     resolved_db = init_db(db_path)
     settings_path = resolved_db.parent / "monarch_settings.json"
+    engine = CourtEngine(resolved_db, adapter_factory=adapter_factory)
 
     app = FastAPI(title="MonarchAgents", version="0.1.0a0")
     app.state.db_path = resolved_db
     app.state.settings_path = settings_path
+    app.state.engine = engine
 
     @app.get("/", response_class=HTMLResponse)
     def index() -> HTMLResponse:
@@ -118,5 +162,97 @@ def create_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
             "positions": positions,
             "tasks": tasks,
         }
+
+    # --- M1: Agents, Positions, Tasks, Checklist, Acceptance ----------------
+    @app.get("/api/agents")
+    def api_list_agents() -> dict[str, Any]:
+        return {"agents": engine.repo.list_agents()}
+
+    @app.post("/api/agents", status_code=201)
+    def api_create_agent(req: AgentCreateRequest) -> dict[str, Any]:
+        return engine.repo.register_agent(
+            name=req.name,
+            adapter_type=req.adapter_type,
+            config=req.config,
+            notes=req.notes,
+        )
+
+    @app.get("/api/positions")
+    def api_list_positions() -> dict[str, Any]:
+        return {"positions": engine.repo.list_positions()}
+
+    @app.post("/api/positions", status_code=201)
+    def api_create_position(req: PositionCreateRequest) -> dict[str, Any]:
+        return engine.repo.appoint_position(
+            title_key=req.title_key,
+            scope=req.scope,
+            reports_to=req.reports_to,
+            agent_id=req.agent_id,
+            tools=req.tools,
+            budget_limit=req.budget_limit,
+            reason=req.reason,
+        )
+
+    @app.post("/api/positions/{position_id}/dismiss")
+    def api_dismiss_position(position_id: str, req: DismissRequest) -> dict[str, Any]:
+        try:
+            return engine.dismiss_and_reassign(
+                position_id, reason=req.reason, new_position_id=req.new_position_id
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    @app.get("/api/tasks")
+    def api_list_tasks() -> dict[str, Any]:
+        return {"tasks": engine.repo.list_tasks()}
+
+    @app.post("/api/tasks", status_code=201)
+    def api_submit_edict(req: EdictCreateRequest) -> dict[str, Any]:
+        try:
+            return engine.submit_edict(
+                req.edict,
+                rejection_threshold=req.rejection_threshold,
+                budget_limit=req.budget_limit,
+            )
+        except RuntimeError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/tasks/{task_id}")
+    def api_get_task(task_id: str) -> dict[str, Any]:
+        task = engine.repo.get_task(task_id)
+        if not task:
+            raise HTTPException(status_code=404, detail=f"Task {task_id!r} not found")
+        subtasks = engine.repo.list_tasks(parent_id=task_id)
+        memorials = list(engine.repo.list_memorials(task_id))
+        for sub in subtasks:
+            memorials.extend(engine.repo.list_memorials(sub["id"]))
+        return {
+            "task": task,
+            "checklist": engine.repo.get_checklist(task_id),
+            "subtasks": subtasks,
+            "memorials": memorials,
+            "messages": engine.repo.list_messages(task_id),
+            "costs": engine.repo.list_costs(task_id),
+        }
+
+    @app.post("/api/tasks/{task_id}/confirm")
+    def api_confirm_task(task_id: str, req: ConfirmChecklistRequest) -> dict[str, Any]:
+        try:
+            return engine.confirm_and_dispatch(
+                task_id, confirmed_items=req.items, user_notes=req.user_notes
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/tasks/{task_id}/resolve")
+    def api_resolve_task(task_id: str, req: ResolveEscalationRequest) -> dict[str, Any]:
+        try:
+            return engine.resolve_escalation(task_id, req.decision, notes=req.notes)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     return app

@@ -13,10 +13,18 @@ from researchcrew.llm import (
     invoke_with_fallback,
 )
 
+from .api import APIAdapter
+from .base import AgentResult, BaseAdapter
+from .cli import CLIAdapter
+
 SUPPORTED_CLI_ADAPTERS = ("claude_code", "codex", "gemini_cli")
 
 __all__ = [
+    "APIAdapter",
+    "AgentResult",
     "BUILTIN_PROVIDERS",
+    "BaseAdapter",
+    "CLIAdapter",
     "SUPPORTED_CLI_ADAPTERS",
     "get_llm",
     "get_llm_for_role",

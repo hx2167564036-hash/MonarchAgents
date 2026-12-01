@@ -1,0 +1,130 @@
+"""CLI adapters for local coding agents (Claude Code, Codex, Gemini CLI)."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import time
+from typing import Any
+
+from .base import AgentResult
+
+
+def _build_command(cli_kind: str, prompt: str, binary: str | None = None) -> list[str]:
+    if cli_kind == "claude_code":
+        return [
+            binary or "claude",
+            "--print",
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            prompt,
+        ]
+    if cli_kind == "codex":
+        return [binary or "codex", "exec", "--json", prompt]
+    if cli_kind == "gemini_cli":
+        return [binary or "gemini", "-p", prompt, "--output-format", "json"]
+    raise ValueError(f"Unsupported CLI adapter: {cli_kind!r}")
+
+
+def parse_cli_output(
+    cli_kind: str, stdout: str
+) -> tuple[str, list[dict[str, Any]], int | None, int | None]:
+    """Parse structured JSON / stream-json output from supported CLIs."""
+    events: list[dict[str, Any]] = []
+    in_tok: int | None = None
+    out_tok: int | None = None
+    text_parts: list[str] = []
+
+    if cli_kind == "gemini_cli":
+        try:
+            data = json.loads(stdout.strip() or "{}")
+            if isinstance(data, dict):
+                events.append(data)
+                resp = str(data.get("response") or data.get("text") or "")
+                stats = data.get("stats") or {}
+                if isinstance(stats, dict):
+                    in_tok = stats.get("input_tokens")
+                    out_tok = stats.get("output_tokens")
+                if resp:
+                    return resp, events, in_tok, out_tok
+        except json.JSONDecodeError:
+            pass
+        return stdout.strip(), events, None, None
+
+    # stream-json / jsonl for claude_code and codex
+    for line in stdout.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            ev = json.loads(line)
+        except json.JSONDecodeError:
+            text_parts.append(line)
+            continue
+        if not isinstance(ev, dict):
+            continue
+        events.append(ev)
+        if cli_kind == "claude_code":
+            if ev.get("type") == "result" and ev.get("result"):
+                text_parts.append(str(ev["result"]))
+            elif ev.get("type") == "assistant":
+                msg = ev.get("message") or {}
+                for block in msg.get("content") or []:
+                    if isinstance(block, dict) and block.get("type") == "text":
+                        text_parts.append(str(block.get("text") or ""))
+            usage = ev.get("usage")
+            if isinstance(usage, dict):
+                in_tok = usage.get("input_tokens", in_tok)
+                out_tok = usage.get("output_tokens", out_tok)
+        elif cli_kind == "codex":
+            if ev.get("type") == "item.completed":
+                item = ev.get("item") or {}
+                if isinstance(item, dict) and item.get("text"):
+                    text_parts.append(str(item["text"]))
+            elif ev.get("message"):
+                text_parts.append(str(ev["message"]))
+            usage = ev.get("usage")
+            if isinstance(usage, dict):
+                in_tok = usage.get("input_tokens", in_tok)
+                out_tok = usage.get("output_tokens", out_tok)
+
+    content = "\n".join(p for p in text_parts if p).strip() or stdout.strip()
+    return content, events, in_tok, out_tok
+
+
+class CLIAdapter:
+    """Subprocess-based adapter for local CLI agents."""
+
+    def __init__(self, cli_kind: str, binary: str | None = None) -> None:
+        if cli_kind not in ("claude_code", "codex", "gemini_cli"):
+            raise ValueError(f"Unsupported CLI adapter: {cli_kind!r}")
+        self.cli_kind = cli_kind
+        self.binary = binary
+
+    def dispatch(
+        self, prompt: str, *, cwd: str | None = None, timeout: int = 180
+    ) -> AgentResult:
+        cmd = _build_command(self.cli_kind, prompt, self.binary)
+        started = time.perf_counter()
+        proc = subprocess.run(
+            cmd,
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+        )
+        seconds = time.perf_counter() - started
+        if proc.returncode != 0:
+            err = (proc.stderr or proc.stdout or f"exit code {proc.returncode}").strip()
+            raise RuntimeError(f"{self.cli_kind} failed: {err}")
+        content, events, in_tok, out_tok = parse_cli_output(self.cli_kind, proc.stdout)
+        return AgentResult(
+            content=content,
+            model=f"cli/{self.cli_kind}",
+            seconds=round(seconds, 3),
+            input_tokens=in_tok,
+            output_tokens=out_tok,
+            events=events,
+        )
