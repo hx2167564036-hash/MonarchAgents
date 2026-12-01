@@ -92,7 +92,7 @@
     /* ---------- App shell (desktop) ---------- */
     .app {
       display: grid; grid-template-columns: 248px minmax(0, 1fr);
-      height: 100vh; min-width: 1080px;
+      height: 100vh; min-width: 0;
     }
     .sidebar {
       background: var(--bg-elev); border-right: 1px solid var(--border);
@@ -121,7 +121,7 @@
       color: var(--accent-secondary); font-weight: 700;
     }
     .nav-ico { font-size: 17px; width: 22px; text-align: center; flex-shrink: 0; }
-    .nav-lbl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .nav-lbl { flex: 1; min-width: 0; line-height: 1.3; overflow-wrap: break-word; }
     .nav-count {
       min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
       background: var(--accent); color: #fff; font-size: 11px; font-weight: 800;
@@ -145,6 +145,15 @@
     .dash { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start; }
     .dash-side { display: flex; flex-direction: column; }
     .dash-side .card { margin-bottom: 18px; }
+    @media (max-width: 1020px) {
+      .dash, .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 780px) {
+      body { overflow: auto; }
+      .app { grid-template-columns: 1fr; height: auto; }
+      .sidebar { height: auto; }
+      .main-area { height: auto; }
+    }
 
     /* ---------- Court scene panel ---------- */
     .court-scene {

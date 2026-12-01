@@ -86,7 +86,7 @@ THEME = {
             "settings": "Settings",
             "monarch": "Prime Minister",
             "cabinet": "Cabinet Secretary",
-            "minister": "Ministers",
+            "minister": "Minister",
             "memorial": "Cabinet Papers",
             "appointments": "Appointments Committee",
             "court_roster": "Cabinet and Ministry Seats",

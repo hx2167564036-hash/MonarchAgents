@@ -10,8 +10,8 @@ from monarchagents import DEFAULT_BUDGET_LIMIT, DEFAULT_REJECTION_THRESHOLD, NEU
 from monarchagents.adapters import BUILTIN_PROVIDERS, SUPPORTED_CLI_ADAPTERS
 from monarchagents.locales import (
     DEFAULT_LANGUAGE,
-    LOCALES,
     LOCALE_TERM_KEYS,
+    LOCALES,
     THEME_TERM_KEYS,
     get_locale,
 )
