@@ -26,8 +26,8 @@ You give high-level direction; an appointed **Cabinet** agent clarifies requirem
 ### 1. Install
 
 ```bash
-git clone https://github.com/hx2167564036-hash/research-crew.git
-cd research-crew
+git clone https://github.com/hx2167564036-hash/MonarchAgents.git
+cd MonarchAgents
 git checkout monarch
 uv sync --extra dev
 ```
