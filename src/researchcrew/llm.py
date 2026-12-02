@@ -231,9 +231,10 @@ def _build_custom_llm(
     api_key = os.getenv(api_key_env)
     if not api_key:
         raise ValueError(
-            f"{api_key_env} is not set. Copy .env.example to .env and "
-            f"fill in your key for the custom provider {provider!r} "
-            f"(base_url {base_url})."
+            f"{api_key_env} is not set. Add the key for the custom provider "
+            f"{provider!r} (base_url {base_url}) to a .env file (desktop app: "
+            "create .env in the MonarchAgents data folder; from source: copy "
+            f".env.example to .env) or set the {api_key_env} environment variable."
         )
     return ChatOpenAI(
         model=model,
@@ -317,8 +318,10 @@ def get_llm(
     effective_key = api_key or os.getenv(key_env)
     if not effective_key:
         raise ValueError(
-            f"{key_env} is not set. Copy .env.example to .env and fill in "
-            f"your {spec['label']} key."
+            f"{key_env} is not set. Add your {spec['label']} key to a .env file "
+            "(desktop app: create .env in the MonarchAgents data folder; from "
+            f"source: copy .env.example to .env) or set the {key_env} environment "
+            "variable."
         )
     if protocol == "anthropic":
         kwargs: dict[str, Any] = {

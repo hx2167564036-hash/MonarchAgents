@@ -24,7 +24,22 @@ export PYINSTALLER_CONFIG_DIR="${PYINSTALLER_CONFIG_DIR:-$PWD/build/pyinstaller-
   --hidden-import "webview" \
   scripts/desktop_entry.py
 
+# Stamp the real package version into the bundle (PyInstaller defaults to 0.0.0).
+APP_VERSION="$(grep -m1 '^version' pyproject.toml | sed -E 's/.*"([^"]+)".*/\1/')"
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $APP_VERSION" -c "Set :CFBundleVersion $APP_VERSION" "dist/MonarchAgents.app/Contents/Info.plist"
+
 rm -f "dist/MonarchAgents-macos-${ARCH}.zip"
 ditto -c -k --sequesterRsrc --keepParent "dist/MonarchAgents.app" "dist/MonarchAgents-macos-${ARCH}.zip"
+
+# Package a drag-to-install DMG (the .app plus an /Applications shortcut).
+DMG_STAGE="build/dmg-staging"
+rm -rf "$DMG_STAGE"
+mkdir -p "$DMG_STAGE"
+ditto "dist/MonarchAgents.app" "$DMG_STAGE/MonarchAgents.app"
+ln -s /Applications "$DMG_STAGE/Applications"
+rm -f "dist/MonarchAgents-macos-${ARCH}.dmg"
+hdiutil create -volname "MonarchAgents" -srcfolder "$DMG_STAGE" -ov -format UDZO "dist/MonarchAgents-macos-${ARCH}.dmg"
+rm -rf "$DMG_STAGE"
+
 rm -f MonarchAgents.spec
-echo "Built dist/MonarchAgents.app and dist/MonarchAgents-macos-${ARCH}.zip"
+echo "Built dist/MonarchAgents.app, dist/MonarchAgents-macos-${ARCH}.dmg and dist/MonarchAgents-macos-${ARCH}.zip"

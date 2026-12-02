@@ -95,13 +95,13 @@ cp .env.example .env
 ## 本地构建桌面安装包
 
 ```bash
-# macOS (.app + .zip)
+# macOS (.app + 拖放安装 .dmg + .zip)
 uv sync --extra desktop
 bash scripts/build_bundle.sh
 ```
 
 ```powershell
-# Windows (.exe + .zip)
+# Windows (.exe + .zip；装了 Inno Setup 6 时还会生成 MonarchAgents-Setup-x64.exe 安装包)
 uv sync --extra desktop
 powershell -ExecutionPolicy Bypass -File scripts\build_windows.ps1
 ```

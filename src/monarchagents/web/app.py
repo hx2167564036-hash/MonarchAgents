@@ -299,6 +299,10 @@ def create_app(
             )
         except RuntimeError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except ValueError as exc:
+            # e.g. a missing API key in the LLM factory: a configuration
+            # problem the user can fix, not a server error.
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.get("/api/tasks/{task_id}")
     def api_get_task(task_id: str) -> dict[str, Any]:

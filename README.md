@@ -95,13 +95,13 @@ First-run flow:
 ## Build Desktop App Locally
 
 ```bash
-# macOS (.app + .zip)
+# macOS (.app + drag-to-install .dmg + .zip)
 uv sync --extra desktop
 bash scripts/build_bundle.sh
 ```
 
 ```powershell
-# Windows (.exe + .zip)
+# Windows (.exe + .zip; also builds MonarchAgents-Setup-x64.exe when Inno Setup 6 is installed)
 uv sync --extra desktop
 powershell -ExecutionPolicy Bypass -File scripts\build_windows.ps1
 ```
