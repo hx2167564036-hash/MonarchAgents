@@ -13,6 +13,7 @@ from pydantic import BaseModel
 
 from .. import DEFAULT_BUDGET_LIMIT, DEFAULT_REJECTION_THRESHOLD
 from ..core import CourtEngine
+from ..core.messages import msg
 from ..locales import DEFAULT_LANGUAGE, LOCALES, get_locale
 from ..storage import DEFAULT_DB_PATH, get_connection, init_db
 from ..themes import DEFAULT_THEME, THEMES, get_theme, list_themes
@@ -34,6 +35,25 @@ class AgentCreateRequest(BaseModel):
     adapter_type: str  # 'cli' | 'api'
     config: dict[str, Any] = {}
     notes: str = ""
+
+
+class AgentTestRequest(BaseModel):
+    adapter_type: str  # 'cli' | 'api'
+    config: dict[str, Any] = {}
+    agent_id: str | None = None  # test a saved agent (its stored key is used)
+
+
+def _public_agent(agent: dict[str, Any]) -> dict[str, Any]:
+    """Agent record for API responses: never leak the stored API key.
+
+    The key stays in the local database (the engine reads it from there);
+    HTTP responses only say whether one is configured.
+    """
+    out = dict(agent)
+    cfg = dict(out.get("config") or {})
+    cfg["api_key_set"] = bool(cfg.pop("api_key", None))
+    out["config"] = cfg
+    return out
 
 
 class PositionCreateRequest(BaseModel):
@@ -121,6 +141,48 @@ def _save_settings(settings_path: Path, settings: dict[str, Any]) -> None:
     )
 
 
+def _short_error(exc: Exception, limit: int = 300) -> str:
+    """A one-line, capped error for API responses: type + first useful line."""
+    text = str(exc)
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    pick = lines[0] if lines else ""
+    if len(lines) > 1:
+        pick = next(
+            (ln for ln in lines if "error" in ln.lower() or "failed" in ln.lower()),
+            pick,
+        )
+    out = f"{type(exc).__name__}: {pick}" if pick else type(exc).__name__
+    return out if len(out) <= limit else out[: limit - 1] + "…"
+
+
+def _sweep_interrupted_tasks(engine: Any) -> None:
+    """Clean up work a previous process left mid-flight when it closed.
+
+    Execution runs inside this process, so after a restart any task still in
+    an in-flight state belongs to a dead session and would otherwise sit in
+    the task hall forever, looking alive. A task that never got its checklist
+    was never accepted: delete it. A task interrupted mid-execution goes to
+    escalation so the user decides what happens to it.
+    """
+    repo = engine.repo
+    for task in repo.list_tasks():
+        status = task["status"]
+        if status == "clarifying" and not repo.get_checklist(task["id"]):
+            repo.delete_task(task["id"])
+        elif status in ("dispatched", "in_progress"):
+            for sub in repo.list_tasks(parent_id=task["id"]):
+                if sub["status"] in ("dispatched", "in_progress"):
+                    repo.update_task(sub["id"], status="escalation_needed")
+            repo.update_task(task["id"], status="escalation_needed")
+            repo.log_message(
+                task["id"],
+                from_role="cabinet",
+                to_role="monarch",
+                channel="cabinet",
+                content=engine._t("sweep_interrupted"),
+            )
+
+
 def create_app(
     db_path: Path | str = DEFAULT_DB_PATH,
     adapter_factory: Any | None = None,
@@ -128,7 +190,12 @@ def create_app(
     """Create the MonarchAgents FastAPI app and initialize SQLite."""
     resolved_db = init_db(db_path)
     settings_path = resolved_db.parent / "monarch_settings.json"
-    engine = CourtEngine(resolved_db, adapter_factory=adapter_factory)
+
+    def _lang() -> str:
+        return str(_load_settings(settings_path).get("language_id") or "zh")
+
+    engine = CourtEngine(resolved_db, adapter_factory=adapter_factory, language=_lang)
+    _sweep_interrupted_tasks(engine)
 
     app = FastAPI(title="MonarchAgents", version="0.1.0a0")
     app.state.db_path = resolved_db
@@ -239,16 +306,93 @@ def create_app(
     # --- M1: Agents, Positions, Tasks, Checklist, Acceptance ----------------
     @app.get("/api/agents")
     def api_list_agents() -> dict[str, Any]:
-        return {"agents": engine.repo.list_agents()}
+        return {"agents": [_public_agent(a) for a in engine.repo.list_agents()]}
 
     @app.post("/api/agents", status_code=201)
     def api_create_agent(req: AgentCreateRequest) -> dict[str, Any]:
-        return engine.repo.register_agent(
-            name=req.name,
-            adapter_type=req.adapter_type,
-            config=req.config,
-            notes=req.notes,
+        return _public_agent(
+            engine.repo.register_agent(
+                name=req.name,
+                adapter_type=req.adapter_type,
+                config=req.config,
+                notes=req.notes,
+            )
         )
+
+    @app.delete("/api/agents/{agent_id}")
+    def api_delete_agent(agent_id: str) -> dict[str, Any]:
+        agent = engine.repo.get_agent(agent_id)
+        if not agent:
+            raise HTTPException(
+                status_code=404,
+                detail=msg(_lang(), "agent_not_found", agent_id=agent_id),
+            )
+        appointed = [
+            p
+            for p in engine.repo.list_positions(status="active")
+            if p.get("agent_id") == agent_id
+        ]
+        if appointed:
+            raise HTTPException(status_code=400, detail=msg(_lang(), "agent_appointed"))
+        engine.repo.delete_agent(agent_id)
+        return {"ok": True}
+
+    @app.post("/api/agents/test")
+    def api_test_agent(req: AgentTestRequest) -> dict[str, Any]:
+        """Verify an agent connection before (or after) registering it.
+
+        Both kinds get one minimal REAL call: an installed-but-logged-out
+        CLI is not a working connection, so presence alone proves nothing.
+        Failures come back as ok=false with a readable message, never a 500.
+        """
+        adapter_type = req.adapter_type
+        config: dict[str, Any] = {}
+        if req.agent_id:
+            saved = engine.repo.get_agent(req.agent_id)
+            if not saved:
+                raise HTTPException(
+                    status_code=404,
+                    detail=msg(_lang(), "agent_not_found", agent_id=req.agent_id),
+                )
+            adapter_type = saved["adapter_type"]
+            config.update(saved.get("config") or {})
+        config.update({k: v for k, v in req.config.items() if v not in (None, "")})
+
+        if adapter_type == "cli":
+            from ..adapters.cli import detect_clis
+
+            kind = str(config.get("cli_kind") or "claude_code")
+            if not config.get("binary"):
+                hit = next((c for c in detect_clis() if c["kind"] == kind), None)
+                if not (hit and hit["found"]):
+                    return {
+                        "ok": False,
+                        "message": msg(_lang(), "test_cli_not_found", kind=kind),
+                        "model": None,
+                    }
+            probe = {"id": "connection-test", "adapter_type": "cli", "config": config}
+            try:
+                adapter = engine.build_adapter(probe)
+                res = adapter.dispatch("Reply with the single word: ok", timeout=60)
+            except Exception as exc:  # noqa: BLE001 - surfaced readably
+                return {"ok": False, "message": _short_error(exc), "model": None}
+            return {
+                "ok": True,
+                "message": msg(_lang(), "test_connected_cli", kind=kind, seconds=res.seconds),
+                "model": res.model,
+            }
+
+        probe = {"id": "connection-test", "adapter_type": "api", "config": config}
+        try:
+            adapter = engine.build_adapter(probe)
+            res = adapter.dispatch("Reply with the single word: ok")
+        except Exception as exc:  # noqa: BLE001 - surfaced readably
+            return {"ok": False, "message": _short_error(exc), "model": None}
+        return {
+            "ok": True,
+            "message": msg(_lang(), "test_connected_api", seconds=res.seconds),
+            "model": res.model,
+        }
 
     @app.get("/api/positions")
     def api_list_positions() -> dict[str, Any]:
@@ -279,7 +423,8 @@ def create_app(
 
     @app.get("/api/tasks")
     def api_list_tasks() -> dict[str, Any]:
-        return {"tasks": engine.repo.list_tasks()}
+        tasks = [t for t in engine.repo.list_tasks() if t["status"] != "voided"]
+        return {"tasks": tasks}
 
     @app.get("/api/memorials")
     def api_list_all_memorials() -> dict[str, Any]:
@@ -303,12 +448,18 @@ def create_app(
             # e.g. a missing API key in the LLM factory: a configuration
             # problem the user can fix, not a server error.
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except Exception as exc:  # noqa: BLE001 - provider SDK errors land here
+            # e.g. an invalid API key rejected by the provider (401): also a
+            # configuration problem the user can fix, never a bare 500.
+            raise HTTPException(status_code=400, detail=_short_error(exc)) from exc
 
     @app.get("/api/tasks/{task_id}")
     def api_get_task(task_id: str) -> dict[str, Any]:
         task = engine.repo.get_task(task_id)
         if not task:
-            raise HTTPException(status_code=404, detail=f"Task {task_id!r} not found")
+            raise HTTPException(
+                status_code=404, detail=msg(_lang(), "task_not_found", task_id=task_id)
+            )
         subtasks = engine.repo.list_tasks(parent_id=task_id)
         memorials = list(engine.repo.list_memorials(task_id))
         for sub in subtasks:
@@ -322,13 +473,26 @@ def create_app(
             "costs": engine.repo.list_costs(task_id),
         }
 
+    @app.post("/api/tasks/{task_id}/void")
+    def api_void_task(task_id: str) -> dict[str, Any]:
+        if not engine.repo.get_task(task_id):
+            raise HTTPException(
+                status_code=404, detail=msg(_lang(), "task_not_found", task_id=task_id)
+            )
+        try:
+            return {"task": engine.void_task(task_id)}
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     @app.post("/api/tasks/{task_id}/confirm")
     def api_confirm_task(
         task_id: str, req: ConfirmChecklistRequest
     ) -> dict[str, Any]:
         task = engine.repo.get_task(task_id)
         if not task:
-            raise HTTPException(status_code=404, detail=f"Task {task_id!r} not found")
+            raise HTTPException(
+                status_code=404, detail=msg(_lang(), "task_not_found", task_id=task_id)
+            )
         chk = engine.repo.get_checklist(task_id)
         if not chk:
             raise HTTPException(
@@ -343,6 +507,8 @@ def create_app(
                 raise HTTPException(status_code=404, detail=str(exc)) from exc
             except RuntimeError as exc:
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
+            except Exception as exc:  # noqa: BLE001 - provider SDK errors
+                raise HTTPException(status_code=400, detail=_short_error(exc)) from exc
 
         engine.repo.confirm_checklist(
             task_id, items=req.items, user_notes=req.user_notes

@@ -51,7 +51,7 @@ MonarchAgents 是一个开源、本地优先（Local-first）的多智能体协�
   *（首次运行：SmartScreen 可能提示未签名应用——点「更多信息」→「仍要运行」。）*
 - *v0.1.2 及更早版本是 `.zip` 形式：解压后直接打开应用。每个 Release 也会继续附带便携版 `.zip` 供选择。*
 
-**下旨之前先接一个 agent**：MonarchAgents 本身不带 agent。本机 CLI（Claude Code、Codex、Gemini CLI）会自动检测，到**设置页**能看到检测结果。用 API agent 的，在应用数据文件夹里建一个 `.env` 文件——macOS：`~/Library/Application Support/MonarchAgents/.env`，Windows：`%LOCALAPPDATA%\MonarchAgents\.env`——按 `DEEPSEEK_API_KEY=...` 这样一行一个 key（支持的服务商见仓库里的 `.env.example`），然后重启应用。
+**下旨之前先接一个 agent**：MonarchAgents 本身不带 agent。本机 CLI（Claude Code、Codex、Gemini CLI）会自动检测，到**设置页**能看到检测结果。用 API agent 的，就在设置页的接入表单里选服务商、把 API 密钥粘贴进去（仅保存在本机），点**测试连接**当场验证，再下旨。（也可以改走 .env：在应用数据文件夹里建 `.env` 文件——macOS：`~/Library/Application Support/MonarchAgents/.env`，Windows：`%LOCALAPPDATA%\MonarchAgents\.env`。）
 
 ### 方式二：从源码运行
 

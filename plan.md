@@ -217,7 +217,12 @@ GitHub 仓库沿用 https://github.com/hx2167564036-hash/research-crew，
   打包脚本已补齐（2026-12-02）：macOS 构建产出 .dmg（拖放安装），Windows 有 Inno Setup
   安装脚本（MonarchAgents-Setup-x64.exe）；首启缺 API key 时提交任务原先报 500，已修为
   可读的 400 提示并改进 key 缺失文案（指明桌面版数据文件夹里的 .env）；README 下载指南
-  已按 dmg/Setup 更新。v0.1.3 待用户在 Mac 与 Windows 真机出包、实测后发布。
+  已按 dmg/Setup 更新。v0.1.3 已发布（GitHub Release 四件套 + PyPI 同步）。
+  v0.1.4（2026-12-02 推送）：设置页直接为 API agent 填 key/Base URL 并测试连接（key 只回
+  是否已配置、永不回传明文）；CLI 测试连接改为真跑一次探针（装了没登录不再算通）；
+  失败下旨不再留幽灵任务（回滚 + 启动清扫中断任务）；LLM 调用 60 秒封顶、401 等永久
+  错误快速失败、报错回可读 400；新增删除 agent 与作废任务；后端系统留言与报错按界面
+  语言本地化（中/英）；切页刷新与详情/奏折轮询同步。待真机出包发布 Release 与 PyPI。
 
 ## 12. 风险与取舍
 

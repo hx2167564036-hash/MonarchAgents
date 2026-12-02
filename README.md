@@ -51,7 +51,7 @@ Download the latest release from [GitHub Releases](https://github.com/hx21675640
   *(First launch: SmartScreen may warn about an unsigned app — choose **More info** → **Run anyway**.)*
 - *Earlier releases (up to v0.1.2) shipped as `.zip`: unzip and open the app directly. A portable `.zip` stays attached to every release as an alternative.*
 
-**Connect an agent before your first edict**: MonarchAgents ships without agents. Local CLI agents (Claude Code, Codex, Gemini CLI) are detected automatically — check the **Settings** page. For API agents, create a `.env` file in the app data folder — macOS: `~/Library/Application Support/MonarchAgents/.env`, Windows: `%LOCALAPPDATA%\MonarchAgents\.env` — with lines such as `DEEPSEEK_API_KEY=...` (see `.env.example` in this repo for all supported providers), then restart the app.
+**Connect an agent before your first edict**: MonarchAgents ships without agents. Local CLI agents (Claude Code, Codex, Gemini CLI) are detected automatically — check the **Settings** page. For API agents, register one on the same page: pick the provider, paste your API key into the form (stored only on this device), and hit **Test Connection** to verify it before your first edict. (Alternatively, keys can come from a `.env` file in the app data folder — macOS: `~/Library/Application Support/MonarchAgents/.env`, Windows: `%LOCALAPPDATA%\MonarchAgents\.env`.)
 
 ### Option B: Run from Source
 

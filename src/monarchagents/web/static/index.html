@@ -265,7 +265,7 @@
       background-repeat: repeat-x; background-position: center; opacity: 0.9;
     }
     .motif-zh_court {
-      background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='16' viewBox='0 0 28 16'><path d='M3 14V4h18v8H9v-4h6' fill='none' stroke='%23D4A853' stroke-width='1.6'/></svg>");
+      background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='16' viewBox='0 0 24 16'><path d='M0 13H20V5H4v4h12v4h8' fill='none' stroke='%23D4A853' stroke-width='1.6'/></svg>");
     }
     .motif-en_royal {
       background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='22' height='20' viewBox='0 0 22 20'><path d='M11 1C13 4 13 7 11 9 9 7 9 4 11 1Z' fill='%23D4A853'/><path d='M4.5 7C6.5 9 8.5 10 10 10 8.5 12 5.5 11 4.5 7Z' fill='%23D4A853'/><path d='M17.5 7C15.5 9 13.5 10 12 10 13.5 12 16.5 11 17.5 7Z' fill='%23D4A853'/><rect x='5' y='12.5' width='12' height='1.6' fill='%23D4A853'/><path d='M11 15l-2.2 4h4.4Z' fill='%23D4A853'/></svg>");
@@ -545,6 +545,25 @@
       return t === "status_" + s ? s : t;
     };
 
+    // Raw role/position/agent ids read as gibberish in the audit trail;
+    // show the court's own names instead.
+    function roleLabel(r) {
+      if (!r) return "";
+      if (r === "monarch") return term("monarch_address");
+      if (r === "cabinet") return term("cabinet");
+      if (r === "tools") return term("tools_title");
+      const pos = state.positions.find((p) => p.id === r);
+      if (pos) return term(pos.title_key);
+      const ag = state.agents.find((a) => a.id === r);
+      if (ag) return ag.name;
+      return r;
+    }
+
+    function agentLabel(id) {
+      const ag = state.agents.find((a) => a.id === id);
+      return ag ? ag.name : id;
+    }
+
     function toast(msg, kind) {
       const wrap = document.getElementById("toast-wrap");
       const el = document.createElement("div");
@@ -694,7 +713,7 @@
       const pendingChk = state.tasks.filter((t) => t.status === "awaiting_confirmation").length;
       const A = assets();
       const minPosX = A.minister_pos || ["4%", "32%", "60%", "91%"];
-      const feedItems = [...state.memorials.slice(0, 6).map((m) => ({ at: m.created_at, text: `${m.task_id} · ${m.verdict}${m.reason ? " — " + m.reason : ""}` }))]
+      const feedItems = [...state.memorials.slice(0, 6).map((m) => ({ at: m.created_at, text: `${m.task_id} · ${statusLabel(m.verdict)}${m.reason ? " — " + m.reason : ""}` }))]
         .sort((a, b) => (b.at || "").localeCompare(a.at || "")).slice(0, 6);
 
       main.innerHTML = `
@@ -916,7 +935,7 @@
           ${renderStepperHtml(detail.task.status)}
           <div class="row" style="justify-content:space-between; margin-top:12px;">
             <h3 style="margin:0;">${esc(detail.task.id)} — ${esc(detail.task.edict)}</h3>
-            ${statusBadge(detail.task.status)}
+            <span>${statusBadge(detail.task.status)}${detail.task.status !== "presented" ? ` <button class="btn-ghost btn-sm" data-void-task="${esc(detail.task.id)}">${esc(term("void_task"))}</button>` : ""}</span>
           </div>
           ${detail.task.status === "escalation_needed" ? `
             <div class="row" style="margin-top:10px;">
@@ -927,10 +946,10 @@
           <h4>${esc(term("subtasks"))} (${detail.subtasks.length})</h4>
           ${detail.subtasks.map((s) => `<div class="role-box"><strong>${esc(s.id)}</strong> ${statusBadge(s.status)} (${esc(term("rejections_label"))}: ${s.rejection_count}) — ${esc(s.edict)}</div>`).join("") || "<div class='muted'>—</div>"}
           <h4>${esc(term("messages_title"))} (${detail.messages.length})</h4>
-          ${detail.messages.map((m) => `<div class="muted">[${esc(m.channel)}] ${esc(m.from_role)} → ${esc(m.to_role)}: ${esc(m.content)}</div>`).join("") || "<div class='muted'>—</div>"}
+          ${detail.messages.map((m) => `<div class="muted">[${esc(roleLabel(m.channel))}] ${esc(roleLabel(m.from_role))} → ${esc(roleLabel(m.to_role))}: ${esc(m.content)}</div>`).join("") || "<div class='muted'>—</div>"}
           <h4>${esc(term("costs_title"))}</h4>
           <table><thead><tr><th>Agent</th><th>Model</th><th>Seconds</th><th>In / Out</th></tr></thead>
-            <tbody>${detail.costs.map((c) => `<tr><td>${esc(c.agent_id)}</td><td><code>${esc(c.model)}</code></td><td>${c.seconds}s</td><td>${c.input_tokens ?? "n/a"} / ${c.output_tokens ?? "n/a"}</td></tr>`).join("")}</tbody>
+            <tbody>${detail.costs.map((c) => `<tr><td>${esc(agentLabel(c.agent_id))}</td><td><code>${esc(c.model)}</code></td><td>${c.seconds}s</td><td>${c.input_tokens ?? "n/a"} / ${c.output_tokens ?? "n/a"}</td></tr>`).join("")}</tbody>
           </table>
         </div>` : `<div class="card"><p class="muted">${esc(term("task_select_hint"))}</p></div>`;
 
@@ -960,6 +979,17 @@
               body: JSON.stringify({ decision: btn.dataset.res }),
             });
             toast(term("toast_ok"), "ok");
+            await refreshAll(); render();
+          } catch (e) { toast(e.message, "err"); }
+        };
+      });
+      main.querySelectorAll("[data-void-task]").forEach((btn) => {
+        btn.onclick = async () => {
+          if (!confirm(term("confirm_void_task"))) return;
+          try {
+            await api(`/api/tasks/${btn.dataset.voidTask}/void`, { method: "POST" });
+            toast(term("toast_voided"), "ok");
+            state.selectedTaskDetail = null;
             await refreshAll(); render();
           } catch (e) { toast(e.message, "err"); }
         };
@@ -1228,10 +1258,14 @@
             <div class="field"><label>${esc(term("agent_type"))}</label><select id="ag-type"><option value="api">API</option><option value="cli">CLI</option></select></div>
             <div class="field"><label>${esc(term("agent_kind"))}</label><input id="ag-kind" value="deepseek" placeholder="deepseek / openai / anthropic / gemini / claude_code / codex / gemini_cli" /></div>
             <div class="field"><label>${esc(term("agent_model"))}</label><input id="ag-model" value="deepseek-chat" /></div>
+            <div class="field" id="ag-key-row"><label>${esc(term("agent_api_key"))}</label><input id="ag-key" type="password" placeholder="sk-..." autocomplete="off" /><div class="muted" style="margin-top:4px;">${esc(term("agent_api_key_hint"))}</div></div>
+            <div class="field" id="ag-baseurl-row"><label>${esc(term("agent_base_url"))}</label><input id="ag-baseurl" placeholder="https://api.example.com/v1" /></div>
             <button class="btn-primary" id="ag-reg-btn">${esc(term("register_agent"))}</button>
+            <button class="btn-ghost" id="ag-test-btn" style="margin-left:8px;">${esc(term("test_connection"))}</button>
+            <div id="ag-test-result" class="muted" style="margin-top:8px;"></div>
             ${state.cliDetection ? `<div class="muted" style="margin-top:10px; line-height:1.7;"><strong>${esc(term("cli_detect_title"))}</strong><br/>${state.cliDetection.map((c) => `${esc(({ claude_code: "Claude Code", codex: "Codex", gemini_cli: "Gemini CLI" })[c.kind] || c.kind)}: ${c.found ? "✓ " + esc(term("cli_detect_found")) + (c.version ? " (" + esc(c.version) + ")" : "") : "✗ " + esc(term("cli_detect_missing"))}`).join("<br/>")}</div>` : ""}
             <h3 style="margin-top:16px;">${esc(term("agents_title"))} (${state.agents.length})</h3>
-            ${state.agents.map((a) => `<div class="muted"><strong>${esc(a.name)}</strong> (${esc(a.adapter_type)}) — ${esc(a.id)}</div>`).join("")}
+            ${state.agents.map((a) => `<div class="muted" style="margin-top:4px;"><strong>${esc(a.name)}</strong> (${esc(a.adapter_type)}) — ${esc(a.id)}${a.adapter_type === "api" ? ` · ${a.config && a.config.api_key_set ? esc(term("key_set")) : esc(term("key_missing"))} <button class="btn-sm" data-test-agent="${esc(a.id)}">${esc(term("test_connection"))}</button>` : ""} <button class="btn-sm" data-del-agent="${esc(a.id)}">${esc(term("delete_agent"))}</button></div>`).join("")}
           </div>
           <div class="card">
             <h3 style="margin-top:0;">${esc(term("settings"))}</h3>
@@ -1240,11 +1274,60 @@
             <button class="btn-primary" id="set-save-btn">${esc(term("save_settings"))}</button>
           </div>
         </div>`;
-      document.getElementById("ag-reg-btn").onclick = async () => {
+      const readAgentForm = () => {
         const atype = document.getElementById("ag-type").value;
         const kind = document.getElementById("ag-kind").value.trim();
         const model = document.getElementById("ag-model").value.trim();
-        const config = atype === "cli" ? { cli_kind: kind } : { provider: kind, model };
+        if (atype === "cli") return { atype, kind, config: { cli_kind: kind } };
+        const config = { provider: kind, model };
+        const key = document.getElementById("ag-key").value.trim();
+        const baseUrl = document.getElementById("ag-baseurl").value.trim();
+        if (key) config.api_key = key;
+        if (baseUrl) config.base_url = baseUrl;
+        return { atype, kind, config };
+      };
+      const syncAgentType = () => {
+        const isApi = document.getElementById("ag-type").value === "api";
+        document.getElementById("ag-key-row").style.display = isApi ? "" : "none";
+        document.getElementById("ag-baseurl-row").style.display = isApi ? "" : "none";
+      };
+      document.getElementById("ag-type").onchange = syncAgentType;
+      syncAgentType();
+      const runAgentTest = async (payload, resultEl) => {
+        resultEl.textContent = "…";
+        try {
+          const res = await api("/api/agents/test", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          resultEl.textContent = (res.ok ? "✓ " : "✗ ") + res.message + (res.model ? ` (${res.model})` : "");
+          toast(res.ok ? term("toast_ok") : res.message, res.ok ? "ok" : "err");
+        } catch (e) { resultEl.textContent = "✗ " + e.message; toast(e.message, "err"); }
+      };
+      document.getElementById("ag-test-btn").onclick = async () => {
+        const { atype, config } = readAgentForm();
+        await runAgentTest({ adapter_type: atype, config }, document.getElementById("ag-test-result"));
+      };
+      document.querySelectorAll("[data-test-agent]").forEach((b) => {
+        b.onclick = async () => {
+          const row = b.closest("div");
+          let span = row.querySelector(".agent-test-out");
+          if (!span) { span = document.createElement("span"); span.className = "agent-test-out"; row.appendChild(span); }
+          await runAgentTest({ adapter_type: "api", agent_id: b.dataset.testAgent, config: {} }, span);
+        };
+      });
+      document.querySelectorAll("[data-del-agent]").forEach((b) => {
+        b.onclick = async () => {
+          if (!confirm(term("confirm_delete_agent"))) return;
+          try {
+            await api(`/api/agents/${b.dataset.delAgent}`, { method: "DELETE" });
+            toast(term("toast_deleted"), "ok");
+            await refreshAll(); render();
+          } catch (e) { toast(e.message, "err"); }
+        };
+      });
+      document.getElementById("ag-reg-btn").onclick = async () => {
+        const { atype, kind, config } = readAgentForm();
         try {
           await api("/api/agents", {
             method: "POST", headers: { "Content-Type": "application/json" },
@@ -1289,7 +1372,7 @@
       document.getElementById("topbar-status").textContent = pendingChk > 0 ? term("cabinet_live_pending", { n: pendingChk }) : "";
       const nav = document.getElementById("nav-bar");
       nav.innerHTML = NAV_KEYS.map((k) => `<button class="nav-btn ${state.activeTab === k ? "active" : ""} ${k === "checklist" && pendingChk > 0 ? "has-alert" : ""}" data-tab="${k}"><span class="nav-ico">${navIcon(k)}</span><span class="nav-lbl">${esc(term(k))}</span><span class="nav-count">${k === "checklist" ? pendingChk : ""}</span></button>`).join("");
-      nav.querySelectorAll(".nav-btn").forEach((b) => { b.onclick = () => { state.activeTab = b.dataset.tab; render(); }; });
+      nav.querySelectorAll(".nav-btn").forEach((b) => { b.onclick = async () => { state.activeTab = b.dataset.tab; try { await refreshAll(); } catch { /* keep current data */ } render(); }; });
 
       const main = document.getElementById("main-content");
       if (state.activeTab === "overview") renderOverview(main);
@@ -1306,9 +1389,15 @@
       if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
       const hasTransient = state.tasks.some((t) => TRANSIENT.has(t.status)) ||
         (state.selectedTaskDetail && TRANSIENT.has(state.selectedTaskDetail.task.status));
-      if (state.activeTab === "tasks" && hasTransient) {
+      if ((state.activeTab === "tasks" || state.activeTab === "memorial") && hasTransient) {
         state.pollTimer = setInterval(async () => {
-          try { await refreshAll(); render(); } catch { /* keep polling */ }
+          try {
+            await refreshAll();
+            if (state.selectedTaskDetail) {
+              state.selectedTaskDetail = await api(`/api/tasks/${state.selectedTaskDetail.task.id}`);
+            }
+            render();
+          } catch { /* keep polling */ }
         }, 5000);
       }
     }

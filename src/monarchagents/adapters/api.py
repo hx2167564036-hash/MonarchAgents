@@ -40,12 +40,18 @@ class APIAdapter:
         temperature: float = 0.0,
         fallback: tuple[str, str] | None = None,
         custom_providers: dict[str, Any] | None = None,
+        api_key: str | None = None,
+        base_url: str | None = None,
     ) -> None:
         self.provider = provider
         self.model = model
         self.temperature = temperature
         self.fallback = fallback
         self.custom_providers = custom_providers
+        # Per-agent credentials entered in the UI; they take precedence over
+        # the provider's *_API_KEY environment variable (see get_llm).
+        self.api_key = api_key
+        self.base_url = base_url
 
     def dispatch(
         self,
@@ -64,6 +70,8 @@ class APIAdapter:
             provider=self.provider,
             temperature=self.temperature,
             custom_providers=self.custom_providers,
+            api_key=self.api_key,
+            base_url=self.base_url,
         )
         started = time.perf_counter()
         schemas = tools.to_openai_tools(allowed=allowed_tools) if tools is not None else []

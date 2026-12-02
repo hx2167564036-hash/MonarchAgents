@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +14,7 @@ from .. import DEFAULT_REJECTION_THRESHOLD
 from ..adapters import AgentResult, APIAdapter, BaseAdapter, CLIAdapter
 from ..storage import DEFAULT_DB_PATH, CourtRepository
 from ..tools import SkillManager, ToolRegistry
+from .messages import msg
 
 
 def _extract_json_block(text: str) -> dict[str, Any]:
@@ -48,14 +50,24 @@ class CourtEngine:
         adapter_factory: Any | None = None,
         registry: ToolRegistry | None = None,
         skills_dir: Path | str | None = None,
+        language: str | Callable[[], str] | None = None,
     ) -> None:
         self.repo = CourtRepository(db_path)
         self._adapter_factory = adapter_factory
+        self._language = language
         self.registry = registry if registry is not None else ToolRegistry()
         resolved_skills = (
             Path(skills_dir) if skills_dir else Path(db_path).parent / "skills"
         )
         self.skills = SkillManager(skills_dir=resolved_skills, registry=self.registry)
+
+    def _lang(self) -> str:
+        lang = self._language() if callable(self._language) else self._language
+        return str(lang or "en")
+
+    def _t(self, key: str, **kw: Any) -> str:
+        """A user-facing system string in the app's current language."""
+        return msg(self._lang(), key, **kw)
 
     def build_adapter(self, agent: dict[str, Any]) -> BaseAdapter:
         """Instantiate a CLI or API adapter from a stored agent record."""
@@ -73,6 +85,8 @@ class CourtEngine:
             model=cfg.get("model"),
             temperature=float(cfg.get("temperature", 0.0)),
             custom_providers=app_cfg.get("custom_providers"),
+            api_key=cfg.get("api_key") or None,
+            base_url=cfg.get("base_url") or None,
         )
 
     def _get_cabinet_position_and_adapter(self) -> tuple[dict[str, Any], BaseAdapter]:
@@ -81,10 +95,10 @@ class CourtEngine:
             (p for p in positions if p.get("title_key") == "cabinet"), None
         )
         if not cabinet_pos or not cabinet_pos.get("agent_id"):
-            raise RuntimeError("No active cabinet position with an assigned agent.")
+            raise RuntimeError(self._t("no_cabinet"))
         agent = self.repo.get_agent(cabinet_pos["agent_id"])
         if not agent:
-            raise RuntimeError(f"Cabinet agent {cabinet_pos['agent_id']!r} not found.")
+            raise RuntimeError(self._t("agent_not_found", agent_id=cabinet_pos["agent_id"]))
         return cabinet_pos, self.build_adapter(agent)
 
     def _record_agent_cost(self, task_id: str, agent_id: str | None, res: AgentResult) -> None:
@@ -112,58 +126,69 @@ class CourtEngine:
             rejection_threshold=rejection_threshold,
             budget_limit=budget_limit,
         )
-        cabinet_pos, cabinet_adapter = self._get_cabinet_position_and_adapter()
-        active_ministers = [
-            p for p in self.repo.list_positions(status="active") if p["id"] != cabinet_pos["id"]
-        ]
-        roster_desc = (
-            "\n".join(
-                f"- position_id={p['id']}, title={p['title_key']}, "
-                f"scope={p['scope']}, reports_to={p['reports_to']}"
-                for p in active_ministers
-            )
-            or "(no ministers appointed yet)"
-        )
-
-        prompt = (
-            "You are the Cabinet coordinator. Clarify the Monarch's edict, "
-            "propose sub-tasks assigned to active positions, and return JSON:\n"
-            '{"summary": "...", "questions": ["..."], "items": ['
-            '{"id": "S1", "title": "...", "position_id": "...", '
-            '"standard": "...", "reports_to": "cabinet"}'
-            "]}\n\n"
-            f"Edict: {edict}\n\nActive positions:\n{roster_desc}"
-        )
-        res = cabinet_adapter.dispatch(prompt)
-        self._record_agent_cost(task["id"], cabinet_pos["agent_id"], res)
-
-        parsed = _extract_json_block(res.content)
-        items = parsed.get("items")
-        if not isinstance(items, list) or not items:
-            fallback_pos = active_ministers[0]["id"] if active_ministers else cabinet_pos["id"]
-            items = [
-                {
-                    "id": "S1",
-                    "title": edict,
-                    "position_id": fallback_pos,
-                    "standard": "Deliver a complete, verifiable result addressing the edict.",
-                    "reports_to": "cabinet",
-                }
+        try:
+            cabinet_pos, cabinet_adapter = self._get_cabinet_position_and_adapter()
+            active_ministers = [
+                p for p in self.repo.list_positions(status="active") if p["id"] != cabinet_pos["id"]
             ]
+            roster_desc = (
+                "\n".join(
+                    f"- position_id={p['id']}, title={p['title_key']}, "
+                    f"scope={p['scope']}, reports_to={p['reports_to']}"
+                    for p in active_ministers
+                )
+                or "(no ministers appointed yet)"
+            )
 
-        checklist = self.repo.save_checklist(task["id"], items)
-        self.repo.log_message(
-            task["id"],
-            from_role="cabinet",
-            to_role="monarch",
-            channel="cabinet",
-            content=(
-                parsed.get("summary")
-                or f"Prepared {len(items)} checklist item(s) for confirmation."
-            ),
-        )
-        updated = self.repo.update_task(task["id"], status="awaiting_confirmation")
-        return {"task": updated, "checklist": checklist, "questions": parsed.get("questions") or []}
+            prompt = (
+                "You are the Cabinet coordinator. Clarify the Monarch's edict, "
+                "propose sub-tasks assigned to active positions, and return JSON:\n"
+                '{"summary": "...", "questions": ["..."], "items": ['
+                '{"id": "S1", "title": "...", "position_id": "...", '
+                '"standard": "...", "reports_to": "cabinet"}'
+                "]}\n\n"
+                f"Edict: {edict}\n\nActive positions:\n{roster_desc}"
+            )
+            res = cabinet_adapter.dispatch(prompt)
+            self._record_agent_cost(task["id"], cabinet_pos["agent_id"], res)
+
+            parsed = _extract_json_block(res.content)
+            items = parsed.get("items")
+            if not isinstance(items, list) or not items:
+                fallback_pos = active_ministers[0]["id"] if active_ministers else cabinet_pos["id"]
+                items = [
+                    {
+                        "id": "S1",
+                        "title": edict,
+                        "position_id": fallback_pos,
+                        "standard": self._t("fallback_standard"),
+                        "reports_to": "cabinet",
+                    }
+                ]
+
+            checklist = self.repo.save_checklist(task["id"], items)
+            self.repo.log_message(
+                task["id"],
+                from_role="cabinet",
+                to_role="monarch",
+                channel="cabinet",
+                content=(
+                    parsed.get("summary")
+                    or self._t("prepared_checklist", n=len(items))
+                ),
+            )
+            updated = self.repo.update_task(task["id"], status="awaiting_confirmation")
+            return {
+                "task": updated,
+                "checklist": checklist,
+                "questions": parsed.get("questions") or [],
+            }
+        except Exception:
+            # The edict was never accepted (e.g. the cabinet agent has no
+            # API key configured): remove the placeholder row so a failed
+            # submit does not leave a ghost task stuck in "clarifying".
+            self.repo.delete_task(task["id"])
+            raise
 
     # --- 2. Confirm Checklist -> Dispatch -> Execute -> Cabinet Acceptance --
     def confirm_and_dispatch(
@@ -175,10 +200,12 @@ class CourtEngine:
         """Confirm the checklist (mandatory gate) and run all sub-tasks."""
         task = self.repo.get_task(task_id)
         if not task:
-            raise ValueError(f"Task {task_id!r} not found.")
+            raise ValueError(self._t("task_not_found", task_id=task_id))
+        if task["status"] == "voided":
+            raise ValueError(self._t("task_voided_error", task_id=task_id))
         chk = self.repo.get_checklist(task_id)
         if not chk:
-            raise ValueError(f"Task {task_id!r} has no checklist to confirm.")
+            raise ValueError(self._t("no_checklist", task_id=task_id))
 
         chk = self.repo.confirm_checklist(task_id, items=confirmed_items, user_notes=user_notes)
         assert chk is not None
@@ -188,7 +215,9 @@ class CourtEngine:
             from_role="monarch",
             to_role="cabinet",
             channel="cabinet",
-            content=f"Checklist confirmed ({len(chk['items'])} items). {user_notes}".strip(),
+            content=(
+                self._t("checklist_confirmed", n=len(chk["items"])) + f" {user_notes}"
+            ).strip(),
         )
 
         self.repo.update_task(task_id, status="in_progress")
@@ -207,9 +236,11 @@ class CourtEngine:
                 from_role="cabinet",
                 to_role=str(item.get("position_id") or "minister"),
                 channel="cabinet",
-                content=(
-                    f"Dispatched {subtask['id']}: {subtask['edict']} "
-                    f"(standard: {item.get('standard', '')})"
+                content=self._t(
+                    "dispatched",
+                    task_id=subtask["id"],
+                    title=subtask["edict"],
+                    standard=item.get("standard", ""),
                 ),
             )
             sub_res = self._execute_and_accept_subtask(
@@ -296,7 +327,7 @@ class CourtEngine:
             approved = bool(review.get("approved", True))
             reason = str(
                 review.get("reason")
-                or ("Meets standard." if approved else "Needs revision.")
+                or (self._t("review_ok_default") if approved else self._t("review_bad_default"))
             )
 
             if approved:
@@ -308,7 +339,7 @@ class CourtEngine:
                     from_role="cabinet",
                     to_role="monarch",
                     channel="cabinet",
-                    content=f"Accepted {subtask['id']}: {reason}",
+                    content=self._t("accepted", task_id=subtask["id"], reason=reason),
                 )
                 return self.repo.update_task(subtask["id"], status="presented")  # type: ignore[return-value]
 
@@ -322,7 +353,9 @@ class CourtEngine:
                 from_role="cabinet",
                 to_role=pos["id"],
                 channel="cabinet",
-                content=f"Rejected {subtask['id']} (#{rejection_count}): {reason}",
+                content=self._t(
+                    "rejected", task_id=subtask["id"], count=rejection_count, reason=reason
+                ),
             )
             if rejection_count >= threshold:
                 self.repo.log_message(
@@ -330,9 +363,8 @@ class CourtEngine:
                     from_role="cabinet",
                     to_role="monarch",
                     channel="cabinet",
-                    content=(
-                        f"{subtask['id']} reached rejection threshold ({threshold}). "
-                        "Awaiting Monarch decision: continue / adjust_plan / accept_as_is."
+                    content=self._t(
+                        "threshold_reached", task_id=subtask["id"], threshold=threshold
                     ),
                 )
                 return self.repo.update_task(  # type: ignore[return-value]
@@ -342,23 +374,49 @@ class CourtEngine:
                 subtask["id"], status="rejected", rejection_count=rejection_count
             )
 
+    def void_task(self, task_id: str) -> dict[str, Any]:
+        """Void a task at the Monarch's command: it leaves the active lists
+        and never runs again. Subtasks are voided with it; a presented task
+        is a completed record and cannot be voided."""
+        task = self.repo.get_task(task_id)
+        if not task:
+            raise ValueError(self._t("task_not_found", task_id=task_id))
+        if task["status"] == "presented":
+            raise ValueError(self._t("already_presented"))
+        if task["status"] == "voided":
+            return task
+        for sub in self.repo.list_tasks(parent_id=task_id):
+            if sub["status"] != "presented":
+                self.repo.update_task(sub["id"], status="voided")
+        updated = self.repo.update_task(task_id, status="voided")
+        self.repo.log_message(
+            task_id,
+            from_role="monarch",
+            to_role="cabinet",
+            channel="cabinet",
+            content=self._t("voided_log"),
+        )
+        return updated  # type: ignore[return-value]
+
     # --- 3. Monarch Escalation Resolution & Dismissal Reassignment ----------
     def resolve_escalation(
         self, task_id: str, decision: str, notes: str = ""
     ) -> dict[str, Any]:
         """Handle Monarch's decision when rejection threshold is reached."""
         if decision not in ("continue", "adjust_plan", "accept_as_is"):
-            raise ValueError(f"Invalid escalation decision: {decision!r}")
+            raise ValueError(self._t("invalid_decision", decision=decision))
         task = self.repo.get_task(task_id)
         if not task:
-            raise ValueError(f"Task {task_id!r} not found.")
+            raise ValueError(self._t("task_not_found", task_id=task_id))
 
         self.repo.log_message(
             task_id,
             from_role="monarch",
             to_role="cabinet",
             channel="cabinet",
-            content=f"Escalation decision: {decision}. {notes}".strip(),
+            content=(
+                self._t("escalation_decision", decision=decision) + f" {notes}"
+            ).strip(),
         )
         if decision == "accept_as_is":
             for sub in self.repo.list_tasks(parent_id=task_id):
@@ -413,7 +471,7 @@ class CourtEngine:
                     candidate = active[0]
                 target_id = candidate["id"] if candidate else None
             if not target_id:
-                raise RuntimeError("No active position available to reassign unfinished tasks.")
+                raise RuntimeError(self._t("no_position_for_reassign"))
             for task in unfinished:
                 updated = self.repo.update_task(task["id"], position_id=target_id)
                 if updated:
@@ -424,6 +482,11 @@ class CourtEngine:
                     from_role="cabinet",
                     to_role=target_id,
                     channel="cabinet",
-                    content=f"Reassigned {task['id']} from dismissed {position_id}: {reason}",
+                    content=self._t(
+                        "reassigned",
+                        task_id=task["id"],
+                        position_id=position_id,
+                        reason=reason,
+                    ),
                 )
         return {"position": dismissed, "reassigned": reassigned}

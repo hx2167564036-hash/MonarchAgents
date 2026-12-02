@@ -180,6 +180,13 @@ _TRANSIENT_MESSAGE_MARKERS = (
     "bad gateway",
     "gateway timeout",
 )
+# Auth (401/403), bad-request (400) and not-found (404) errors fail fast:
+# they are checked BEFORE the transient markers below, so a provider
+# request id or token count in the message can never make a permanent
+# error look retryable.
+_PERMANENT_STATUS_RE = re.compile(r"\b(?:400|401|403|404)\b")
+_PERMANENT_CLASS_MARKERS = ("authenticationerror", "permissiondenied")
+
 # 5xx / 408 status codes as whole numbers, so a message like "requested
 # 15000 tokens" is not mistaken for a 500.
 _TRANSIENT_STATUS_RE = re.compile(r"\b(?:408|500|502|503|504)\b")
@@ -231,16 +238,19 @@ def _build_custom_llm(
     api_key = os.getenv(api_key_env)
     if not api_key:
         raise ValueError(
-            f"{api_key_env} is not set. Add the key for the custom provider "
-            f"{provider!r} (base_url {base_url}) to a .env file (desktop app: "
-            "create .env in the MonarchAgents data folder; from source: copy "
-            f".env.example to .env) or set the {api_key_env} environment variable."
+            f"{api_key_env} is not set. Enter the key for the custom provider "
+            f"{provider!r} in the app: Settings -> your agent -> API Key. "
+            f"(Alternatives: set the {api_key_env} environment variable, or "
+            f"put {api_key_env}=... in a .env file.)"
+            f"（在应用「设置」页为该智能体填写 API Key，或设置环境变量 {api_key_env}。）"
         )
     return ChatOpenAI(
         model=model,
         api_key=api_key,
         base_url=base_url,
         temperature=temperature,
+        timeout=60,
+        max_retries=0,
     )
 
 
@@ -295,6 +305,8 @@ def get_llm(
                 api_key=effective_key,
                 base_url=effective_base,
                 temperature=temperature,
+        timeout=60,
+        max_retries=0,
             )
         return _build_custom_llm(
             resolved_provider, resolved_model, temperature, custom_entry
@@ -312,16 +324,19 @@ def get_llm(
             api_key=effective_key,
             base_url=effective_base,
             temperature=temperature,
+        timeout=60,
+        max_retries=0,
         )
 
     key_env = str(spec["api_key_env"])
     effective_key = api_key or os.getenv(key_env)
     if not effective_key:
         raise ValueError(
-            f"{key_env} is not set. Add your {spec['label']} key to a .env file "
-            "(desktop app: create .env in the MonarchAgents data folder; from "
-            f"source: copy .env.example to .env) or set the {key_env} environment "
-            "variable."
+            f"{key_env} is not set. Enter your {spec['label']} key in the app: "
+            "Settings -> your agent -> API Key. "
+            f"(Alternatives: set the {key_env} environment variable, or put "
+            f"{key_env}=... in a .env file.)"
+            f"（在应用「设置」页为该智能体填写 API Key，或设置环境变量 {key_env}。）"
         )
     if protocol == "anthropic":
         kwargs: dict[str, Any] = {
@@ -331,6 +346,8 @@ def get_llm(
         }
         if base_url:
             kwargs["base_url"] = base_url
+        kwargs.setdefault("timeout", 60)
+        kwargs.setdefault("max_retries", 0)
         return ChatAnthropic(**kwargs)
 
     effective_base = base_url or spec["base_url"]
@@ -338,6 +355,8 @@ def get_llm(
         "model": resolved_model,
         "api_key": effective_key,
         "temperature": temperature,
+        "timeout": 60,
+        "max_retries": 0,
     }
     if effective_base:
         openai_kwargs["base_url"] = effective_base
@@ -551,6 +570,10 @@ def is_transient_error(exc: BaseException) -> bool:
     must fail fast.
     """
     text = f"{type(exc).__name__} {exc}".lower()
+    if _PERMANENT_STATUS_RE.search(text) or any(
+        marker in text for marker in _PERMANENT_CLASS_MARKERS
+    ):
+        return False
     if _TRANSIENT_STATUS_RE.search(text):
         return True
     return any(

@@ -131,6 +131,23 @@ def parse_cli_output(
     return content, events, in_tok, out_tok
 
 
+def _summarize_cli_error(err: str, limit: int = 300) -> str:
+    """One readable line from a CLI's stderr wall.
+
+    CLIs repeat the same error many times (retries, websocket reconnects);
+    surfacing the raw wall of log text helps nobody. Pick the first
+    error-ish line and cap its length.
+    """
+    lines = [ln.strip() for ln in err.splitlines() if ln.strip()]
+    if not lines:
+        return "unknown error"
+    pick = next(
+        (ln for ln in lines if "error" in ln.lower() or "failed" in ln.lower()),
+        lines[0],
+    )
+    return pick if len(pick) <= limit else pick[: limit - 1] + "…"
+
+
 class CLIAdapter:
     """Subprocess-based adapter for local CLI agents."""
 
@@ -156,7 +173,7 @@ class CLIAdapter:
         seconds = time.perf_counter() - started
         if proc.returncode != 0:
             err = (proc.stderr or proc.stdout or f"exit code {proc.returncode}").strip()
-            raise RuntimeError(f"{self.cli_kind} failed: {err}")
+            raise RuntimeError(f"{self.cli_kind} failed: {_summarize_cli_error(err)}")
         content, events, in_tok, out_tok = parse_cli_output(self.cli_kind, proc.stdout)
         return AgentResult(
             content=content,

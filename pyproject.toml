@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "monarchagents"
-version = "0.1.3"
+version = "0.1.4"
 description = "MonarchAgents — you are the monarch, they are the agents. Local-first multi-agent collaboration platform."
 readme = "README.md"
 license = "MIT"

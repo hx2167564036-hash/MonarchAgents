@@ -38,6 +38,8 @@ def test_submit_edict_with_missing_api_key_returns_400_not_500(tmp_path):
     res = client.post("/api/tasks", json={"edict": "Plan a weekend trip"})
     assert res.status_code == 400
     assert "DEEPSEEK_API_KEY is not set" in res.json()["detail"]
+    # A rejected submit must not leave a ghost task stuck in "clarifying".
+    assert engine.repo.list_tasks() == []
 
 
 def test_submit_edict_without_cabinet_returns_400(tmp_path):
@@ -49,4 +51,6 @@ def test_submit_edict_without_cabinet_returns_400(tmp_path):
 
     res = client.post("/api/tasks", json={"edict": "Plan a weekend trip"})
     assert res.status_code == 400
-    assert "cabinet" in res.json()["detail"]
+    # Default UI language is Chinese: the error must be Chinese too.
+    assert "内阁" in res.json()["detail"]
+    assert app.state.engine.repo.list_tasks() == []

@@ -239,6 +239,16 @@ class CourtRepository:
             conn.commit()
         return self.get_task(task_id)
 
+    def delete_task(self, task_id: str) -> None:
+        with get_connection(self.db_path) as conn:
+            conn.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+            conn.commit()
+
+    def delete_agent(self, agent_id: str) -> None:
+        with get_connection(self.db_path) as conn:
+            conn.execute("DELETE FROM agents WHERE id = ?", (agent_id,))
+            conn.commit()
+
     # --- Checklists ---------------------------------------------------------
     def save_checklist(self, task_id: str, items: list[dict[str, Any]]) -> dict[str, Any]:
         cid = _new_id("chk")
