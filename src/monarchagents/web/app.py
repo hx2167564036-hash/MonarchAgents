@@ -380,6 +380,12 @@ def create_app(
             ]
         }
 
+    @app.get("/api/cli-detection")
+    def api_cli_detection() -> dict[str, Any]:
+        from ..adapters.cli import detect_clis
+
+        return {"clis": detect_clis()}
+
     @app.get("/api/skills")
     def api_list_skills() -> dict[str, Any]:
         return {"skills": engine.skills.list_skills()}

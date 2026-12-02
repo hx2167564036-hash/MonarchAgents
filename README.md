@@ -23,6 +23,22 @@ You give high-level direction; an appointed **Cabinet** agent clarifies requirem
 
 ---
 
+## Screenshots
+
+The Chinese Imperial Court theme with the Chinese UI — the court scene, the Cabinet Secretary's seal, and the three-step court setup:
+
+![MonarchAgents — Chinese Imperial Court](docs/images/overview-zh-court.png)
+
+The Parliamentary Cabinet theme with the English UI — same product, different court:
+
+![MonarchAgents — Parliamentary Cabinet](docs/images/overview-parliament-en.png)
+
+Settings: registering an agent, with automatic detection of locally installed CLIs (Claude Code / Codex / Gemini CLI):
+
+![MonarchAgents — Settings with CLI detection](docs/images/settings-cli-detection.png)
+
+---
+
 ## Quickstart
 
 ### Option A: Desktop App (Recommended — No Python Setup Required)

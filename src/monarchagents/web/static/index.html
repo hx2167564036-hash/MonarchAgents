@@ -482,6 +482,7 @@
       themes: [], activeTheme: null, locales: [], activeLocale: null, activeTab: "overview",
       overview: null, agents: [], positions: [], tasks: [],
       selectedTaskDetail: null, memorials: [], skills: [], tools: [], settings: null,
+      cliDetection: null,
       chkState: {}, // { taskId: { idx: { confirmed, editing, title, standard } } }
       pollTimer: null, busy: false,
     };
@@ -1228,6 +1229,7 @@
             <div class="field"><label>${esc(term("agent_kind"))}</label><input id="ag-kind" value="deepseek" placeholder="deepseek / openai / anthropic / gemini / claude_code / codex / gemini_cli" /></div>
             <div class="field"><label>${esc(term("agent_model"))}</label><input id="ag-model" value="deepseek-chat" /></div>
             <button class="btn-primary" id="ag-reg-btn">${esc(term("register_agent"))}</button>
+            ${state.cliDetection ? `<div class="muted" style="margin-top:10px; line-height:1.7;"><strong>${esc(term("cli_detect_title"))}</strong><br/>${state.cliDetection.map((c) => `${esc(({ claude_code: "Claude Code", codex: "Codex", gemini_cli: "Gemini CLI" })[c.kind] || c.kind)}: ${c.found ? "✓ " + esc(term("cli_detect_found")) + (c.version ? " (" + esc(c.version) + ")" : "") : "✗ " + esc(term("cli_detect_missing"))}`).join("<br/>")}</div>` : ""}
             <h3 style="margin-top:16px;">${esc(term("agents_title"))} (${state.agents.length})</h3>
             ${state.agents.map((a) => `<div class="muted"><strong>${esc(a.name)}</strong> (${esc(a.adapter_type)}) — ${esc(a.id)}</div>`).join("")}
           </div>
@@ -1491,6 +1493,7 @@
           setTimeout(() => document.getElementById("edict-input")?.focus(), 50);
         };
         document.getElementById("open-tutorial-btn").onclick = () => openTutorial(0);
+        api("/api/cli-detection").then((d) => { state.cliDetection = d.clis || []; render(); }).catch(() => {});
         const splash = document.getElementById("splash-screen");
         document.getElementById("splash-tagline").textContent = term("app_tagline");
         if (splash) splash.onclick = () => hideSplash();

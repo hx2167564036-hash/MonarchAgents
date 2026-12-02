@@ -20,7 +20,7 @@ DEFAULT_LANGUAGE = "zh"
 
 THEME_TERM_KEYS = ["seal_monarch", "seal_cabinet", "seal_minister", "edict_stamp"]
 
-LOCALE_TERM_KEYS = ["overview", "tasks", "checklist", "skills", "settings", "monarch", "cabinet", "minister", "memorial", "appointments", "court_roster", "feed_title", "onboard_title", "app_tagline", "hall_eyebrow", "monarch_address", "issue_edict", "status_idle", "status_running", "status_rejected", "status_suspended", "status_drafted", "status_clarifying", "status_awaiting_confirmation", "status_dispatched", "status_in_progress", "status_awaiting_acceptance", "status_presented", "status_escalation_needed", "status_active", "status_dismissed", "status_pending", "status_approved", "empty_overview", "theme_label", "edict_placeholder", "submit_edict", "confirm_dispatch", "appoint_btn", "dismiss_btn", "register_agent", "install_skill", "connect_mcp", "save_settings", "rejection_threshold", "budget_limit", "hero_subtitle", "edict_helper", "roster_hint", "kpi_officials", "kpi_tasks", "kpi_pending", "kpi_tokens", "lifecycle", "monarch_desc", "monarch_you", "monarch_final", "cabinet_desc", "cabinet_role", "cabinet_live_pending", "cabinet_live_working", "cabinet_live_presented", "cabinet_live_idle", "conn_cabinet", "conn_dispatch", "roster_sub", "step_1_title", "step_1_sub", "step_2_title", "step_2_sub", "step_3_title", "step_3_sub", "step_4_title", "step_4_sub", "step_5_title", "step_5_sub", "step_6_title", "step_6_sub", "step_7_title", "step_7_sub", "step_note", "subtasks", "messages_title", "costs_title", "rejections_label", "resolve_continue", "resolve_adjust", "resolve_accept", "checklist_title", "checklist_edict_label", "checklist_hint", "checklist_planned_by", "checklist_standard", "checklist_confirm_item", "checklist_confirmed", "checklist_edit", "checklist_save_edit", "checklist_notes_label", "checklist_notes_ph", "checklist_confirm_all", "checklist_empty", "memorial_reason", "form_role", "form_scope", "form_reports_to", "form_agent", "position_history", "position_unassigned", "skills_repo_url", "mcp_name", "mcp_command", "mcp_args", "tools_title", "agent_name", "agent_type", "agent_kind", "agent_model", "agents_title", "onboard_s1", "onboard_s2", "onboard_s3", "onboard_s4", "onboard_go", "onboard_done", "toast_ok", "toast_dispatched", "toast_dismissed", "toast_theme_saved", "loading_cabinet", "loading_dispatch", "decree_examples", "decree_ex1", "decree_ex2", "decree_ex3", "decree_keys_hint", "dismiss_title", "dismiss_reason", "dismiss_reassign", "dismiss_confirm", "dismiss_cancel", "feed_empty", "empty_ministers", "setup_required", "task_select_hint", "language_label", "toast_language_saved"]
+LOCALE_TERM_KEYS = ["overview", "tasks", "checklist", "skills", "settings", "monarch", "cabinet", "minister", "memorial", "appointments", "court_roster", "feed_title", "onboard_title", "app_tagline", "hall_eyebrow", "monarch_address", "issue_edict", "status_idle", "status_running", "status_rejected", "status_suspended", "status_drafted", "status_clarifying", "status_awaiting_confirmation", "status_dispatched", "status_in_progress", "status_awaiting_acceptance", "status_presented", "status_escalation_needed", "status_active", "status_dismissed", "status_pending", "status_approved", "empty_overview", "theme_label", "edict_placeholder", "submit_edict", "confirm_dispatch", "appoint_btn", "dismiss_btn", "register_agent", "install_skill", "connect_mcp", "save_settings", "rejection_threshold", "budget_limit", "hero_subtitle", "edict_helper", "roster_hint", "kpi_officials", "kpi_tasks", "kpi_pending", "kpi_tokens", "lifecycle", "monarch_desc", "monarch_you", "monarch_final", "cabinet_desc", "cabinet_role", "cabinet_live_pending", "cabinet_live_working", "cabinet_live_presented", "cabinet_live_idle", "conn_cabinet", "conn_dispatch", "roster_sub", "step_1_title", "step_1_sub", "step_2_title", "step_2_sub", "step_3_title", "step_3_sub", "step_4_title", "step_4_sub", "step_5_title", "step_5_sub", "step_6_title", "step_6_sub", "step_7_title", "step_7_sub", "step_note", "subtasks", "messages_title", "costs_title", "rejections_label", "resolve_continue", "resolve_adjust", "resolve_accept", "checklist_title", "checklist_edict_label", "checklist_hint", "checklist_planned_by", "checklist_standard", "checklist_confirm_item", "checklist_confirmed", "checklist_edit", "checklist_save_edit", "checklist_notes_label", "checklist_notes_ph", "checklist_confirm_all", "checklist_empty", "memorial_reason", "form_role", "form_scope", "form_reports_to", "form_agent", "position_history", "position_unassigned", "skills_repo_url", "mcp_name", "mcp_command", "mcp_args", "tools_title", "agent_name", "agent_type", "agent_kind", "agent_model", "agents_title", "onboard_s1", "onboard_s2", "onboard_s3", "onboard_s4", "onboard_go", "onboard_done", "toast_ok", "toast_dispatched", "toast_dismissed", "toast_theme_saved", "loading_cabinet", "loading_dispatch", "decree_examples", "decree_ex1", "decree_ex2", "decree_ex3", "decree_keys_hint", "dismiss_title", "dismiss_reason", "dismiss_reassign", "dismiss_confirm", "dismiss_cancel", "feed_empty", "empty_ministers", "setup_required", "task_select_hint", "language_label", "toast_language_saved", "cli_detect_title", "cli_detect_found", "cli_detect_missing"]
 
 LOCALES: dict[str, dict[str, Any]] = {
   "zh": {
@@ -174,7 +174,10 @@ LOCALES: dict[str, dict[str, Any]] = {
       "setup_required": "先完成朝堂设置才能下旨意：接入智能体 → 任命{cabinet}。",
       "task_select_hint": "点左侧任意任务，查看流转、子任务与成本。",
       "language_label": "语言",
-      "toast_language_saved": "语言已切换"
+      "toast_language_saved": "语言已切换",
+      "cli_detect_title": "本机 CLI 检测",
+      "cli_detect_found": "已安装",
+      "cli_detect_missing": "未安装"
     }
   },
   "en": {
@@ -328,7 +331,10 @@ LOCALES: dict[str, dict[str, Any]] = {
       "setup_required": "Finish the court setup before issuing decrees: register an agent, then appoint the {cabinet}.",
       "task_select_hint": "Select a task on the left to inspect its lifecycle, subtasks and costs.",
       "language_label": "Language",
-      "toast_language_saved": "Language switched"
+      "toast_language_saved": "Language switched",
+      "cli_detect_title": "Local CLI Detection",
+      "cli_detect_found": "installed",
+      "cli_detect_missing": "not found"
     }
   },
   "ja": {
@@ -482,7 +488,10 @@ LOCALES: dict[str, dict[str, Any]] = {
       "setup_required": "勅令を出す前に朝廷の準備を済ませてください。エージェントを登録し、{cabinet}を任命します。",
       "task_select_hint": "左側の任意の任務をクリックすると、流れ・サブタスク・コストを確認できます。",
       "language_label": "言語",
-      "toast_language_saved": "言語を切り替えました"
+      "toast_language_saved": "言語を切り替えました",
+      "cli_detect_title": "ローカルCLI検出",
+      "cli_detect_found": "インストール済み",
+      "cli_detect_missing": "未検出"
     }
   },
   "ko": {
@@ -636,7 +645,10 @@ LOCALES: dict[str, dict[str, Any]] = {
       "setup_required": "칙령을 내리기 전에 조정 준비를 마치세요. 에이전트를 등록한 뒤 {cabinet}를 임명하세요.",
       "task_select_hint": "왼쪽의 아무 작업이나 클릭하면 흐름, 하위 작업, 비용을 확인할 수 있습니다.",
       "language_label": "언어",
-      "toast_language_saved": "언어가 변경되었습니다"
+      "toast_language_saved": "언어가 변경되었습니다",
+      "cli_detect_title": "로컬 CLI 감지",
+      "cli_detect_found": "설치됨",
+      "cli_detect_missing": "없음"
     }
   },
   "fr": {
@@ -790,7 +802,10 @@ LOCALES: dict[str, dict[str, Any]] = {
       "setup_required": "Terminez la préparation de la cour avant d'émettre des décrets : enregistrez un agent, puis nommez le {cabinet}.",
       "task_select_hint": "Cliquez sur une tâche à gauche pour voir son cycle de vie, ses sous-tâches et ses coûts.",
       "language_label": "Langue",
-      "toast_language_saved": "Langue changée"
+      "toast_language_saved": "Langue changée",
+      "cli_detect_title": "Détection des CLI locaux",
+      "cli_detect_found": "installé",
+      "cli_detect_missing": "introuvable"
     }
   },
   "de": {
@@ -944,7 +959,10 @@ LOCALES: dict[str, dict[str, Any]] = {
       "setup_required": "Schließen Sie die Hofvorbereitung ab, bevor Sie Dekrete erteilen: Registrieren Sie einen Agent und ernennen Sie dann den {cabinet}.",
       "task_select_hint": "Klicken Sie links auf eine Aufgabe, um Lebenszyklus, Unteraufgaben und Kosten zu sehen.",
       "language_label": "Sprache",
-      "toast_language_saved": "Sprache gewechselt"
+      "toast_language_saved": "Sprache gewechselt",
+      "cli_detect_title": "Lokale CLI-Erkennung",
+      "cli_detect_found": "installiert",
+      "cli_detect_missing": "nicht gefunden"
     }
   },
   "es": {
@@ -1098,7 +1116,10 @@ LOCALES: dict[str, dict[str, Any]] = {
       "setup_required": "Complete la preparación de la corte antes de emitir decretos: registre un agente y nombre al {cabinet}.",
       "task_select_hint": "Haga clic en una tarea a la izquierda para ver su ciclo de vida, sus subtareas y sus costes.",
       "language_label": "Idioma",
-      "toast_language_saved": "Idioma cambiado"
+      "toast_language_saved": "Idioma cambiado",
+      "cli_detect_title": "Detección de CLI locales",
+      "cli_detect_found": "instalado",
+      "cli_detect_missing": "no encontrado"
     }
   },
   "pt": {
@@ -1252,7 +1273,10 @@ LOCALES: dict[str, dict[str, Any]] = {
       "setup_required": "Conclua a preparação da corte antes de emitir decretos: registre um agente e nomeie o {cabinet}.",
       "task_select_hint": "Clique em uma tarefa à esquerda para ver seu ciclo de vida, suas subtarefas e seus custos.",
       "language_label": "Idioma",
-      "toast_language_saved": "Idioma alterado"
+      "toast_language_saved": "Idioma alterado",
+      "cli_detect_title": "Detecção de CLI locais",
+      "cli_detect_found": "instalado",
+      "cli_detect_missing": "não encontrado"
     }
   },
   "ru": {
@@ -1406,7 +1430,10 @@ LOCALES: dict[str, dict[str, Any]] = {
       "setup_required": "Завершите подготовку двора, прежде чем издавать указы: зарегистрируйте агента, затем назначьте {cabinet}.",
       "task_select_hint": "Нажмите на задачу слева, чтобы увидеть её жизненный цикл, подзадачи и затраты.",
       "language_label": "Язык",
-      "toast_language_saved": "Язык изменён"
+      "toast_language_saved": "Язык изменён",
+      "cli_detect_title": "Обнаружение локальных CLI",
+      "cli_detect_found": "установлен",
+      "cli_detect_missing": "не найден"
     }
   },
   "ar": {
@@ -1560,7 +1587,10 @@ LOCALES: dict[str, dict[str, Any]] = {
       "setup_required": "أكمل تجهيز البلاط قبل إصدار المراسيم: سجّل وكيلًا ثم عيّن {cabinet}.",
       "task_select_hint": "انقر على أي مهمة على اليسار لعرض دورة حياتها ومهامها الفرعية وتكاليفها.",
       "language_label": "اللغة",
-      "toast_language_saved": "تم تغيير اللغة"
+      "toast_language_saved": "تم تغيير اللغة",
+      "cli_detect_title": "اكتشاف CLI المحلي",
+      "cli_detect_found": "مثبّت",
+      "cli_detect_missing": "غير موجود"
     }
   }
 }

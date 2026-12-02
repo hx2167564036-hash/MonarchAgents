@@ -210,9 +210,10 @@ GitHub 仓库沿用 https://github.com/hx2167564036-hash/research-crew，
 - README 定位语：“MonarchAgents — you are the monarch, they are the agents.”
   （中文：你当君主，agents 替你办事。）
 - 发布节奏：M4 发 v0.1；之后按 issue 驱动迭代。
-- 注意：仓库目前缺 `.github/workflows/ci.yml`（GitHub App 无 workflow scope，
-  此文件需由用户在网页端或本地另行补上）；批量 git/trees 推送曾被 403 拒绝，
-  向 GitHub 传文件用单文件 Contents 接口。
+- 进展（2026-12-02 更新）：仓库已改名 MonarchAgents，monarch 已合并进 main；
+  v0.1.0–v0.1.2 已发布（v0.1.2 带 macOS/Windows 桌面包）；
+  `.github/workflows/ci.yml` 已补齐且 CI 全绿（GitHub App 无 workflow scope 的旧限制已绕过）；
+  向 GitHub 传文本文件用单文件 Contents 接口，二进制文件（图片等）由用户本地 git 推送。
 
 ## 12. 风险与取舍
 
@@ -225,10 +226,11 @@ GitHub 仓库沿用 https://github.com/hx2167564036-hash/research-crew，
 
 ## 13. 待用户确认的事项（执行 agent 不得自行定夺）
 
-1. 项目名：已定 MonarchAgents；定稿前在 GitHub 与 PyPI 查重，如撞名再议。
-2. GitHub 仓库是否改名（现 `research-crew`），还是只改项目名、保留仓库名。
-3. 打回阈值默认 3 次是否合适；预算上限默认值。
-4. 首批除 Claude Code 外还接哪个 CLI（Codex / Gemini CLI 二选一）。
+1. 项目名：已定 MonarchAgents（已结案，2026-12-02 核实：GitHub 名为本仓库占用，
+   PyPI 上 `monarchagents` 仍空闲，可注册发布）。
+2. GitHub 仓库改名：已改（已结案，2026-12-01 由用户改名 MonarchAgents，新旧地址都通）。
+3. 打回阈值默认 3 次是否合适；预算上限默认值。（仍待用户确认）
+4. 首批除 Claude Code 外还接哪个 CLI：已结案，Codex 与 Gemini CLI 均已实现并留有真实运行记录。
 
 ## 14. 给执行 agent 的工作约束（用户立下的硬规矩）
 

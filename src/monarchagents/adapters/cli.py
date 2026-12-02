@@ -3,11 +3,49 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import time
 from typing import Any
 
 from .base import AgentResult
+
+CLI_BINARIES = {"claude_code": "claude", "codex": "codex", "gemini_cli": "gemini"}
+
+
+def detect_clis() -> list[dict[str, Any]]:
+    """Best-effort detection of locally installed agent CLIs.
+
+    Returns one entry per supported CLI kind with its binary name,
+    whether it was found on PATH, its resolved path, and the first
+    line of its ``--version`` output when available.
+    """
+    results: list[dict[str, Any]] = []
+    for kind, binary in CLI_BINARIES.items():
+        path = shutil.which(binary)
+        version: str | None = None
+        if path:
+            try:
+                proc = subprocess.run(
+                    [binary, "--version"],
+                    capture_output=True,
+                    text=True,
+                    timeout=3,
+                )
+                text = (proc.stdout or proc.stderr or "").strip()
+                version = text.splitlines()[0].strip() if text else None
+            except Exception:
+                version = None
+        results.append(
+            {
+                "kind": kind,
+                "binary": binary,
+                "found": bool(path),
+                "path": path,
+                "version": version,
+            }
+        )
+    return results
 
 
 def _build_command(cli_kind: str, prompt: str, binary: str | None = None) -> list[str]:

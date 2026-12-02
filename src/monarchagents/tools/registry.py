@@ -2,11 +2,64 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from researchcrew.tools import fetch_url, search_web
+
+
+def outputs_root() -> Path:
+    """Workspace directory API ministers may write to / run commands in.
+
+    Defaults to ``runs/outputs`` under the current directory; override
+    with the ``MONARCHAGENTS_OUTPUTS_DIR`` environment variable.
+    """
+    env = os.environ.get("MONARCHAGENTS_OUTPUTS_DIR")
+    if env:
+        return Path(env).expanduser().resolve()
+    return (Path.cwd() / "runs" / "outputs").resolve()
+
+
+def _write_file(args: dict[str, Any]) -> str:
+    rel = str(args.get("path") or "").strip()
+    content = str(args.get("content") or "")
+    if not rel:
+        raise ValueError("write_file requires a non-empty 'path'.")
+    root = outputs_root()
+    target = (root / rel).resolve()
+    if target != root and root not in target.parents:
+        raise PermissionError(
+            f"write_file path escapes the outputs workspace: {rel!r}"
+        )
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(content, encoding="utf-8")
+    return f"Wrote {len(content.encode('utf-8'))} bytes to {target}"
+
+
+def _run_command(args: dict[str, Any]) -> str:
+    cmd = str(args.get("command") or "").strip()
+    if not cmd:
+        raise ValueError("run_command requires a non-empty 'command'.")
+    timeout = min(max(int(args.get("timeout_seconds") or 30), 1), 120)
+    root = outputs_root()
+    root.mkdir(parents=True, exist_ok=True)
+    try:
+        proc = subprocess.run(
+            cmd,
+            shell=True,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            cwd=str(root),
+        )
+    except subprocess.TimeoutExpired:
+        return f"Command timed out after {timeout}s: {cmd}"
+    out = (proc.stdout or "") + (proc.stderr or "")
+    return f"exit_code={proc.returncode}\n{out[:4000]}"
 
 
 @dataclass
@@ -77,6 +130,52 @@ class ToolRegistry:
                     str(args.get("url") or ""),
                     max_chars=int(args.get("max_chars") or 4000),
                 ),
+                source="builtin",
+            )
+        )
+        self.register(
+            ToolSpec(
+                name="write_file",
+                description=(
+                    "Write a text file (the deliverable) into the outputs "
+                    "workspace. The path is relative to the workspace and "
+                    "cannot escape it."
+                ),
+                parameters={
+                    "type": "object",
+                    "properties": {
+                        "path": {
+                            "type": "string",
+                            "description": "Path relative to the outputs workspace",
+                        },
+                        "content": {
+                            "type": "string",
+                            "description": "Full text content of the file",
+                        },
+                    },
+                    "required": ["path", "content"],
+                },
+                fn=_write_file,
+                source="builtin",
+            )
+        )
+        self.register(
+            ToolSpec(
+                name="run_command",
+                description=(
+                    "Run a shell command inside the outputs workspace and "
+                    "return its exit code and output (truncated). Powerful: "
+                    "only for positions whose allowed tools include it."
+                ),
+                parameters={
+                    "type": "object",
+                    "properties": {
+                        "command": {"type": "string", "description": "Shell command to run"},
+                        "timeout_seconds": {"type": "integer", "default": 30},
+                    },
+                    "required": ["command"],
+                },
+                fn=_run_command,
                 source="builtin",
             )
         )

@@ -23,6 +23,22 @@ MonarchAgents 是一个开源、本地优先（Local-first）的多智能体协�
 
 ---
 
+## 界面截图
+
+中国朝廷主题 + 中文界面：朝堂场景、内阁之印与三步开朝：
+
+![MonarchAgents — 中国朝廷](docs/images/overview-zh-court.png)
+
+议会内阁主题 + 英文界面：同一个产品，另一个朝堂：
+
+![MonarchAgents — 议会内阁](docs/images/overview-parliament-en.png)
+
+设置页接入智能体，自动检测本机已安装的 CLI（Claude Code / Codex / Gemini CLI）：
+
+![MonarchAgents — 设置与 CLI 检测](docs/images/settings-cli-detection.png)
+
+---
+
 ## 快速上手
 
 ### 方式一：直接下载桌面 App（推荐，无需配置 Python）
