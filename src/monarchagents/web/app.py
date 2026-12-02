@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
 
-from .. import DEFAULT_BUDGET_LIMIT, DEFAULT_REJECTION_THRESHOLD
+from .. import DEFAULT_BUDGET_LIMIT, DEFAULT_REJECTION_THRESHOLD, __version__
 from ..core import CourtEngine
 from ..core.messages import msg
 from ..locales import DEFAULT_LANGUAGE, LOCALES, get_locale
@@ -197,7 +197,7 @@ def create_app(
     engine = CourtEngine(resolved_db, adapter_factory=adapter_factory, language=_lang)
     _sweep_interrupted_tasks(engine)
 
-    app = FastAPI(title="MonarchAgents", version="0.1.0a0")
+    app = FastAPI(title="MonarchAgents", version=__version__)
     app.state.db_path = resolved_db
     app.state.settings_path = settings_path
     app.state.engine = engine
