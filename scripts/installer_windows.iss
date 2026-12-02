@@ -1,9 +1,9 @@
 ; Inno Setup script for the MonarchAgents Windows installer.
-; Manual build:  ISCC.exe /DAppVersion=0.1.2 scripts\installer_windows.iss
+; Manual build:  ISCC.exe /DAppVersion=0.1.3 scripts\installer_windows.iss
 ; scripts\build_windows.ps1 runs this automatically when Inno Setup 6 is installed.
 
 #ifndef AppVersion
-  #define AppVersion "0.1.2"
+  #define AppVersion "0.1.3"
 #endif
 
 [Setup]

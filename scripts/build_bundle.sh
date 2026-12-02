@@ -25,8 +25,15 @@ export PYINSTALLER_CONFIG_DIR="${PYINSTALLER_CONFIG_DIR:-$PWD/build/pyinstaller-
   scripts/desktop_entry.py
 
 # Stamp the real package version into the bundle (PyInstaller defaults to 0.0.0).
+# PyInstaller's Info.plist has CFBundleShortVersionString but no CFBundleVersion,
+# and PlistBuddy Set fails on a missing key — under `set -e` that would abort the
+# script before the zip/DMG steps. Set when present, Add when missing.
 APP_VERSION="$(grep -m1 '^version' pyproject.toml | sed -E 's/.*"([^"]+)".*/\1/')"
-/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $APP_VERSION" -c "Set :CFBundleVersion $APP_VERSION" "dist/MonarchAgents.app/Contents/Info.plist"
+APP_PLIST="dist/MonarchAgents.app/Contents/Info.plist"
+for KEY in CFBundleShortVersionString CFBundleVersion; do
+  /usr/libexec/PlistBuddy -c "Set :$KEY $APP_VERSION" "$APP_PLIST" 2>/dev/null \
+    || /usr/libexec/PlistBuddy -c "Add :$KEY string $APP_VERSION" "$APP_PLIST"
+done
 
 rm -f "dist/MonarchAgents-macos-${ARCH}.zip"
 ditto -c -k --sequesterRsrc --keepParent "dist/MonarchAgents.app" "dist/MonarchAgents-macos-${ARCH}.zip"

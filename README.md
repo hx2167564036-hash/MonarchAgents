@@ -45,9 +45,13 @@ Settings: registering an agent, with automatic detection of locally installed CL
 
 Download the latest release from [GitHub Releases](https://github.com/hx2167564036-hash/MonarchAgents/releases/latest):
 
-- **macOS (Apple Silicon / arm64)**: Unzip `MonarchAgents-macos-arm64.zip` and open `MonarchAgents.app`  
-  *(First launch on macOS: if Gatekeeper warns about an unsigned app, right-click `MonarchAgents.app` → **Open**, or run `xattr -dr com.apple.quarantine MonarchAgents.app`.)*
-- **Windows (x64)**: Unzip `MonarchAgents-windows-x64.zip` and double-click `MonarchAgents.exe`
+- **macOS (Apple Silicon / arm64)** — v0.1.3 and later: open `MonarchAgents-macos-arm64.dmg` and drag **MonarchAgents** into the **Applications** folder, then launch it from there.
+  *(First launch: the app is not yet signed with an Apple Developer ID, so Gatekeeper may warn — right-click the app → **Open** → **Open** to allow it once.)*
+- **Windows (x64)** — v0.1.3 and later: run `MonarchAgents-Setup-x64.exe` and follow the installer (Start Menu shortcut, optional desktop shortcut, uninstaller included).
+  *(First launch: SmartScreen may warn about an unsigned app — choose **More info** → **Run anyway**.)*
+- *Earlier releases (up to v0.1.2) shipped as `.zip`: unzip and open the app directly. A portable `.zip` stays attached to every release as an alternative.*
+
+**Connect an agent before your first edict**: MonarchAgents ships without agents. Local CLI agents (Claude Code, Codex, Gemini CLI) are detected automatically — check the **Settings** page. For API agents, create a `.env` file in the app data folder — macOS: `~/Library/Application Support/MonarchAgents/.env`, Windows: `%LOCALAPPDATA%\MonarchAgents\.env` — with lines such as `DEEPSEEK_API_KEY=...` (see `.env.example` in this repo for all supported providers), then restart the app.
 
 ### Option B: Run from Source
 

@@ -31,7 +31,7 @@ Write-Host "Built dist\MonarchAgents.exe and dist\MonarchAgents-windows-x64.zip"
 $Version = (Select-String -Path "pyproject.toml" -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
 $Iscc = (Get-Command "ISCC.exe" -ErrorAction SilentlyContinue).Source
 if (-not $Iscc) {
-    foreach ($Candidate in @("$env:ProgramFiles\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+    foreach ($Candidate in @("$env:ProgramFiles\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe")) {
         if (Test-Path $Candidate) { $Iscc = $Candidate; break }
     }
 }

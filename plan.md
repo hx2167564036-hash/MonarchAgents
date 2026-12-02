@@ -214,6 +214,10 @@ GitHub 仓库沿用 https://github.com/hx2167564036-hash/research-crew，
   v0.1.0–v0.1.2 已发布（v0.1.2 带 macOS/Windows 桌面包）；
   `.github/workflows/ci.yml` 已补齐且 CI 全绿（GitHub App 无 workflow scope 的旧限制已绕过）；
   向 GitHub 传文本文件用单文件 Contents 接口，二进制文件（图片等）由用户本地 git 推送。
+  打包脚本已补齐（2026-12-02）：macOS 构建产出 .dmg（拖放安装），Windows 有 Inno Setup
+  安装脚本（MonarchAgents-Setup-x64.exe）；首启缺 API key 时提交任务原先报 500，已修为
+  可读的 400 提示并改进 key 缺失文案（指明桌面版数据文件夹里的 .env）；README 下载指南
+  已按 dmg/Setup 更新。v0.1.3 待用户在 Mac 与 Windows 真机出包、实测后发布。
 
 ## 12. 风险与取舍
 
