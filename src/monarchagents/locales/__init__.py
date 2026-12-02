@@ -20,7 +20,7 @@ DEFAULT_LANGUAGE = "zh"
 
 THEME_TERM_KEYS = ["seal_monarch", "seal_cabinet", "seal_minister", "edict_stamp"]
 
-LOCALE_TERM_KEYS = ["overview", "tasks", "checklist", "skills", "settings", "monarch", "cabinet", "minister", "memorial", "appointments", "court_roster", "feed_title", "onboard_title", "app_tagline", "hall_eyebrow", "monarch_address", "issue_edict", "status_idle", "status_running", "status_rejected", "status_suspended", "status_drafted", "status_clarifying", "status_awaiting_confirmation", "status_dispatched", "status_in_progress", "status_awaiting_acceptance", "status_presented", "status_escalation_needed", "status_active", "status_dismissed", "status_pending", "status_approved", "empty_overview", "theme_label", "edict_placeholder", "submit_edict", "confirm_dispatch", "appoint_btn", "dismiss_btn", "register_agent", "install_skill", "connect_mcp", "save_settings", "rejection_threshold", "budget_limit", "hero_subtitle", "edict_helper", "roster_hint", "kpi_officials", "kpi_tasks", "kpi_pending", "kpi_tokens", "lifecycle", "monarch_desc", "monarch_you", "monarch_final", "cabinet_desc", "cabinet_role", "cabinet_live_pending", "cabinet_live_working", "cabinet_live_presented", "cabinet_live_idle", "conn_cabinet", "conn_dispatch", "roster_sub", "step_1_title", "step_1_sub", "step_2_title", "step_2_sub", "step_3_title", "step_3_sub", "step_4_title", "step_4_sub", "step_5_title", "step_5_sub", "step_6_title", "step_6_sub", "step_7_title", "step_7_sub", "step_note", "subtasks", "messages_title", "costs_title", "rejections_label", "resolve_continue", "resolve_adjust", "resolve_accept", "checklist_title", "checklist_edict_label", "checklist_hint", "checklist_planned_by", "checklist_standard", "checklist_confirm_item", "checklist_confirmed", "checklist_edit", "checklist_save_edit", "checklist_notes_label", "checklist_notes_ph", "checklist_confirm_all", "checklist_empty", "memorial_reason", "form_role", "form_scope", "form_reports_to", "form_agent", "position_history", "position_unassigned", "skills_repo_url", "mcp_name", "mcp_command", "mcp_args", "tools_title", "agent_name", "agent_type", "agent_kind", "agent_model", "agent_api_key", "agent_api_key_hint", "agent_base_url", "test_connection", "key_set", "key_missing", "agents_title", "onboard_s1", "onboard_s2", "onboard_s3", "onboard_s4", "onboard_go", "onboard_done", "toast_ok", "toast_dispatched", "toast_dismissed", "toast_theme_saved", "loading_cabinet", "loading_dispatch", "decree_examples", "decree_ex1", "decree_ex2", "decree_ex3", "decree_keys_hint", "dismiss_title", "dismiss_reason", "dismiss_reassign", "dismiss_confirm", "dismiss_cancel", "feed_empty", "empty_ministers", "setup_required", "task_select_hint", "language_label", "toast_language_saved", "cli_detect_title", "cli_detect_found", "cli_detect_missing", "delete_agent", "void_task", "confirm_delete_agent", "confirm_void_task", "toast_deleted", "toast_voided", "status_voided"]
+LOCALE_TERM_KEYS = ["overview", "tasks", "checklist", "skills", "settings", "monarch", "cabinet", "minister", "memorial", "appointments", "court_roster", "feed_title", "onboard_title", "app_tagline", "hall_eyebrow", "monarch_address", "issue_edict", "status_idle", "status_running", "status_rejected", "status_suspended", "status_drafted", "status_clarifying", "status_awaiting_confirmation", "status_dispatched", "status_in_progress", "status_awaiting_acceptance", "status_presented", "status_escalation_needed", "status_active", "status_dismissed", "status_pending", "status_approved", "empty_overview", "theme_label", "edict_placeholder", "submit_edict", "confirm_dispatch", "appoint_btn", "dismiss_btn", "register_agent", "install_skill", "connect_mcp", "save_settings", "rejection_threshold", "budget_limit", "hero_subtitle", "edict_helper", "roster_hint", "kpi_officials", "kpi_tasks", "kpi_pending", "kpi_tokens", "lifecycle", "monarch_desc", "monarch_you", "monarch_final", "cabinet_desc", "cabinet_role", "cabinet_live_pending", "cabinet_live_working", "cabinet_live_presented", "cabinet_live_idle", "conn_cabinet", "conn_dispatch", "roster_sub", "step_1_title", "step_1_sub", "step_2_title", "step_2_sub", "step_3_title", "step_3_sub", "step_4_title", "step_4_sub", "step_5_title", "step_5_sub", "step_6_title", "step_6_sub", "step_7_title", "step_7_sub", "step_note", "subtasks", "messages_title", "costs_title", "rejections_label", "resolve_continue", "resolve_adjust", "resolve_accept", "checklist_title", "checklist_edict_label", "checklist_hint", "checklist_planned_by", "checklist_standard", "checklist_confirm_item", "checklist_confirmed", "checklist_edit", "checklist_save_edit", "checklist_notes_label", "checklist_notes_ph", "checklist_confirm_all", "checklist_empty", "memorial_reason", "form_role", "form_scope", "form_reports_to", "form_agent", "position_history", "position_unassigned", "skills_repo_url", "mcp_name", "mcp_command", "mcp_args", "tools_title", "agent_name", "agent_type", "agent_kind", "agent_model", "agent_api_key", "agent_api_key_hint", "agent_base_url", "test_connection", "key_set", "key_missing", "agents_title", "onboard_s1", "onboard_s2", "onboard_s3", "onboard_s4", "onboard_go", "onboard_done", "toast_ok", "toast_dispatched", "toast_dismissed", "toast_theme_saved", "loading_cabinet", "loading_dispatch", "decree_examples", "decree_ex1", "decree_ex2", "decree_ex3", "decree_keys_hint", "dismiss_title", "dismiss_reason", "dismiss_reassign", "dismiss_confirm", "dismiss_cancel", "feed_empty", "empty_ministers", "setup_required", "task_select_hint", "language_label", "toast_language_saved", "cli_detect_title", "cli_detect_found", "cli_detect_missing", "cli_detect_stale", "delete_agent", "void_task", "confirm_delete_agent", "confirm_void_task", "toast_deleted", "toast_voided", "status_voided"]
 
 LOCALES: dict[str, dict[str, Any]] = {
   "zh": {
@@ -190,7 +190,8 @@ LOCALES: dict[str, dict[str, Any]] = {
       "toast_language_saved": "语言已切换",
       "cli_detect_title": "本机 CLI 检测",
       "cli_detect_found": "已安装",
-      "cli_detect_missing": "未安装"
+      "cli_detect_missing": "未安装",
+      "cli_detect_stale": "发现残留文件，但已无法运行（可能已卸载）"
     }
   },
   "en": {
@@ -360,7 +361,8 @@ LOCALES: dict[str, dict[str, Any]] = {
       "toast_language_saved": "Language switched",
       "cli_detect_title": "Local CLI Detection",
       "cli_detect_found": "installed",
-      "cli_detect_missing": "not found"
+      "cli_detect_missing": "not found",
+      "cli_detect_stale": "Leftover file found, but it no longer runs (likely uninstalled)"
     }
   },
   "ja": {
@@ -530,7 +532,8 @@ LOCALES: dict[str, dict[str, Any]] = {
       "toast_language_saved": "言語を切り替えました",
       "cli_detect_title": "ローカルCLI検出",
       "cli_detect_found": "インストール済み",
-      "cli_detect_missing": "未検出"
+      "cli_detect_missing": "未検出",
+      "cli_detect_stale": "残存ファイルが見つかりましたが、実行できません（アンインストール済みの可能性）"
     }
   },
   "ko": {
@@ -700,7 +703,8 @@ LOCALES: dict[str, dict[str, Any]] = {
       "toast_language_saved": "언어가 변경되었습니다",
       "cli_detect_title": "로컬 CLI 감지",
       "cli_detect_found": "설치됨",
-      "cli_detect_missing": "없음"
+      "cli_detect_missing": "없음",
+      "cli_detect_stale": "잔여 파일이 발견되었지만 실행할 수 없습니다(삭제되었을 가능성)"
     }
   },
   "fr": {
@@ -870,7 +874,8 @@ LOCALES: dict[str, dict[str, Any]] = {
       "toast_language_saved": "Langue changée",
       "cli_detect_title": "Détection des CLI locaux",
       "cli_detect_found": "installé",
-      "cli_detect_missing": "introuvable"
+      "cli_detect_missing": "introuvable",
+      "cli_detect_stale": "Fichier résiduel trouvé, mais il ne s'exécute plus (probablement désinstallé)"
     }
   },
   "de": {
@@ -1040,7 +1045,8 @@ LOCALES: dict[str, dict[str, Any]] = {
       "toast_language_saved": "Sprache gewechselt",
       "cli_detect_title": "Lokale CLI-Erkennung",
       "cli_detect_found": "installiert",
-      "cli_detect_missing": "nicht gefunden"
+      "cli_detect_missing": "nicht gefunden",
+      "cli_detect_stale": "Dateirest gefunden, aber nicht mehr ausführbar (vermutlich deinstalliert)"
     }
   },
   "es": {
@@ -1210,7 +1216,8 @@ LOCALES: dict[str, dict[str, Any]] = {
       "toast_language_saved": "Idioma cambiado",
       "cli_detect_title": "Detección de CLI locales",
       "cli_detect_found": "instalado",
-      "cli_detect_missing": "no encontrado"
+      "cli_detect_missing": "no encontrado",
+      "cli_detect_stale": "Archivo residual encontrado, pero ya no se ejecuta (probablemente desinstalado)"
     }
   },
   "pt": {
@@ -1380,7 +1387,8 @@ LOCALES: dict[str, dict[str, Any]] = {
       "toast_language_saved": "Idioma alterado",
       "cli_detect_title": "Detecção de CLI locais",
       "cli_detect_found": "instalado",
-      "cli_detect_missing": "não encontrado"
+      "cli_detect_missing": "não encontrado",
+      "cli_detect_stale": "Arquivo residual encontrado, mas não executa mais (provavelmente desinstalado)"
     }
   },
   "ru": {
@@ -1550,7 +1558,8 @@ LOCALES: dict[str, dict[str, Any]] = {
       "toast_language_saved": "Язык изменён",
       "cli_detect_title": "Обнаружение локальных CLI",
       "cli_detect_found": "установлен",
-      "cli_detect_missing": "не найден"
+      "cli_detect_missing": "не найден",
+      "cli_detect_stale": "Найден остаточный файл, но он больше не запускается (вероятно, удалён)"
     }
   },
   "ar": {
@@ -1720,7 +1729,8 @@ LOCALES: dict[str, dict[str, Any]] = {
       "toast_language_saved": "تم تغيير اللغة",
       "cli_detect_title": "اكتشاف CLI المحلي",
       "cli_detect_found": "مثبّت",
-      "cli_detect_missing": "غير موجود"
+      "cli_detect_missing": "غير موجود",
+      "cli_detect_stale": "تم العثور على ملف متبقٍّ، لكنه لم يعد يعمل (على الأرجح تمت إزالته)"
     }
   }
 }

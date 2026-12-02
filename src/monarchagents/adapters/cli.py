@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import time
@@ -13,36 +14,49 @@ from .base import AgentResult
 CLI_BINARIES = {"claude_code": "claude", "codex": "codex", "gemini_cli": "gemini"}
 
 
-def detect_clis() -> list[dict[str, Any]]:
-    """Best-effort detection of locally installed agent CLIs.
+def _probe_version(path: str) -> str | None:
+    """Run ``<path> --version`` and return its first output line.
 
-    Returns one entry per supported CLI kind with its binary name,
-    whether it was found on PATH, its resolved path, and the first
-    line of its ``--version`` output when available.
+    Returns None unless the process exits 0 with non-empty output: a
+    leftover shim (e.g. an npm ``claude.cmd`` whose target was removed)
+    still resolves on PATH but is not a working install.
+    """
+    if os.name == "nt" and path.lower().endswith((".cmd", ".bat")):
+        cmd = ["cmd", "/c", path, "--version"]
+    else:
+        cmd = [path, "--version"]
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+    except Exception:
+        return None
+    if proc.returncode != 0:
+        return None
+    text = (proc.stdout or proc.stderr or "").strip()
+    if not text:
+        return None
+    return text.splitlines()[0].strip() or None
+
+
+def detect_clis() -> list[dict[str, Any]]:
+    """Detect locally installed agent CLIs by actually running them.
+
+    An entry is ``found`` only when the resolved binary runs
+    ``--version`` successfully. A PATH hit that fails the probe is
+    reported with ``stale=True`` (leftover file, likely uninstalled)
+    instead of being mistaken for an install.
     """
     results: list[dict[str, Any]] = []
     for kind, binary in CLI_BINARIES.items():
         path = shutil.which(binary)
-        version: str | None = None
-        if path:
-            try:
-                proc = subprocess.run(
-                    [binary, "--version"],
-                    capture_output=True,
-                    text=True,
-                    timeout=3,
-                )
-                text = (proc.stdout or proc.stderr or "").strip()
-                version = text.splitlines()[0].strip() if text else None
-            except Exception:
-                version = None
+        version = _probe_version(path) if path else None
         results.append(
             {
                 "kind": kind,
                 "binary": binary,
-                "found": bool(path),
+                "found": version is not None,
                 "path": path,
                 "version": version,
+                "stale": bool(path) and version is None,
             }
         )
     return results
