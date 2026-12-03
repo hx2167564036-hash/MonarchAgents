@@ -260,6 +260,51 @@ class CourtEngine:
         final_task = self.repo.update_task(task_id, status=final_status)
         return {"task": final_task, "subtasks": subtask_results}
 
+    def _build_dispatch_context(
+        self, parent_task_id: str, subtask: dict[str, Any]
+    ) -> str:
+        """Assemble the authoritative context injected into a minister's
+        dispatch prompt, entirely from data already on record:
+
+        - the Monarch's original edict for the parent task — the definition
+          of what the subject IS, which the minister must trust over any
+          outside assumption (e.g. a same-named product found on the web);
+        - the confirmed checklist — the whole plan, so the minister sees
+          where its own assignment ends and other positions' work begins;
+        - the Monarch's notes recorded when the checklist was confirmed.
+
+        Returns "" when the parent task is unavailable, in which case the
+        dispatch prompt keeps its previous bare form.
+        """
+        parent = self.repo.get_task(parent_task_id)
+        if not parent:
+            return ""
+        lines = [
+            "Authoritative context from the Cabinet — the Monarch's edict "
+            "and the confirmed plan below define the subject of this work. "
+            "Follow them over any outside assumption (for example a "
+            "same-named product, project or term found elsewhere):",
+            f"Overall edict: {parent['edict']}",
+        ]
+        chk = self.repo.get_checklist(parent_task_id)
+        if chk and chk["items"]:
+            lines.append("Confirmed plan:")
+            for item in chk["items"]:
+                marker = ""
+                if (
+                    str(item.get("title") or "") == subtask["edict"]
+                    and item.get("position_id") == subtask.get("position_id")
+                ):
+                    marker = " <- your assignment"
+                lines.append(
+                    f"- {item.get('title', '')} "
+                    f"(assigned to position {item.get('position_id', '')}){marker}"
+                )
+            notes = str(chk.get("user_notes") or "").strip()
+            if notes:
+                lines.append(f"Monarch's confirmation notes: {notes}")
+        return "\n".join(lines)
+
     def _execute_and_accept_subtask(
         self,
         *,
@@ -280,6 +325,8 @@ class CourtEngine:
         rejection_count = int(subtask["rejection_count"])
         threshold = int(subtask["rejection_threshold"])
         last_reason = ""
+        context_block = self._build_dispatch_context(parent_task_id, subtask)
+        context_section = f"\n{context_block}\n\n" if context_block else ""
 
         while True:
             self.repo.update_task(subtask["id"], status="in_progress")
@@ -291,6 +338,7 @@ class CourtEngine:
             minister_prompt = (
                 f"Position scope: {pos['scope']}\n"
                 f"Reports to: {pos['reports_to']}\n"
+                f"{context_section}"
                 f"Task: {subtask['edict']}\n"
                 f"Acceptance standard: {standard}{rework_note}"
             )

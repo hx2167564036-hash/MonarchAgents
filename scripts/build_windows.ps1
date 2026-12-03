@@ -10,6 +10,7 @@ $PythonBin = if ($env:PYTHON_BIN) { $env:PYTHON_BIN } else { ".venv\Scripts\pyth
   --clean `
   --name MonarchAgents `
   --windowed `
+  --icon "scripts\monarch.ico" `
   --version-file "scripts\version_info.txt" `
   --onefile `
   --paths "src" `

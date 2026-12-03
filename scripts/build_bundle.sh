@@ -13,6 +13,7 @@ export PYINSTALLER_CONFIG_DIR="${PYINSTALLER_CONFIG_DIR:-$PWD/build/pyinstaller-
   --clean \
   --name MonarchAgents \
   --windowed \
+  --icon "scripts/monarch.icns" \
   --onedir \
   --osx-bundle-identifier "ai.monarchagents.desktop" \
   --paths "src" \

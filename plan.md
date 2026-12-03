@@ -230,6 +230,12 @@ GitHub 仓库沿用 https://github.com/hx2167564036-hash/research-crew，
   164×314 比例（328×628）重做，使品牌大图真正显示（modern 风格不渲染侧图）；
   Windows exe 补版本资源（PyInstaller --version-file）；/docs 版本改用包版本，
   不再硬编码。
+  v0.1.7（2026-12-03）：内阁派活注入权威上下文（君主原话旨意 + 已确认清单，
+  大臣自己的条目带标记 + 确认备注），大臣不再被外部同名产品带偏；修 GUI 启动
+  时 CLI 检测全灭——解析不再只依赖进程 PATH，兜底 Homebrew、/usr/local/bin、
+  ~/.local/bin、npm 全局目录等常见安装位置，派活改用解析出的绝对路径；
+  新增正式应用图标（深海军蓝底 + 金色王冠，与向导图同一设计语言），macOS 与
+  Windows 构建均接入（此前两端打包都未设图标、用的是 PyInstaller 默认图）。
 
 ## 12. 风险与取舍
 

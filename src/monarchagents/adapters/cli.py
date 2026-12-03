@@ -7,11 +7,83 @@ import os
 import shutil
 import subprocess
 import time
+from pathlib import Path
 from typing import Any
 
 from .base import AgentResult
 
 CLI_BINARIES = {"claude_code": "claude", "codex": "codex", "gemini_cli": "gemini"}
+
+
+def _extra_search_dirs() -> list[Path]:
+    """Well-known install dirs a GUI-launched process may lack on PATH.
+
+    Apps started from Finder/Dock on macOS inherit a minimal PATH
+    (``/usr/bin:/bin:/usr/sbin:/sbin``), so CLIs installed via Homebrew,
+    npm or a user-local prefix are invisible to ``shutil.which`` even
+    though they run fine from a terminal. These directories are the
+    fallback search space; ones that do not exist are skipped quietly.
+    """
+    home = Path.home()
+    dirs = [
+        Path("/opt/homebrew/bin"),
+        Path("/usr/local/bin"),
+        home / ".local" / "bin",
+        home / "bin",
+        home / ".npm-global" / "bin",
+        home / ".volta" / "bin",
+    ]
+    # nvm keeps one bin dir per installed node version.
+    nvm_versions = home / ".nvm" / "versions" / "node"
+    if nvm_versions.is_dir():
+        dirs.extend(
+            sorted(p / "bin" for p in nvm_versions.iterdir() if p.is_dir())
+        )
+    # npm's default global prefix on Windows is %APPDATA%\npm.
+    appdata = os.environ.get("APPDATA")
+    if appdata:
+        dirs.append(Path(appdata) / "npm")
+    return dirs
+
+
+def _candidate_files(directory: Path, binary: str) -> list[Path]:
+    if os.name == "nt":
+        exts = (os.environ.get("PATHEXT") or ".COM;.EXE;.BAT;.CMD").split(";")
+        names = [binary]
+        for ext in exts:
+            ext = ext.strip()
+            if ext and not binary.lower().endswith(ext.lower()):
+                names.append(binary + ext)
+        return [directory / name for name in names]
+    return [directory / binary]
+
+
+def _is_runnable_file(path: Path) -> bool:
+    if not path.is_file():
+        return False
+    if os.name == "nt":
+        return True
+    return os.access(path, os.X_OK)
+
+
+def resolve_cli_binary(binary: str) -> str | None:
+    """Resolve a CLI binary name to an absolute path, or None.
+
+    The process PATH wins (``shutil.which``); well-known install
+    directories are the fallback, so detection and dispatch find the
+    same binary a terminal would even when the app was launched with
+    a minimal GUI PATH.
+    """
+    hit = shutil.which(binary)
+    if hit:
+        return hit
+    for directory in _extra_search_dirs():
+        if not directory.is_dir():
+            continue
+        for candidate in _candidate_files(directory, binary):
+            if _is_runnable_file(candidate):
+                return str(candidate)
+    return None
 
 
 def _probe_version(path: str) -> str | None:
@@ -47,7 +119,7 @@ def detect_clis() -> list[dict[str, Any]]:
     """
     results: list[dict[str, Any]] = []
     for kind, binary in CLI_BINARIES.items():
-        path = shutil.which(binary)
+        path = resolve_cli_binary(binary)
         version = _probe_version(path) if path else None
         results.append(
             {
@@ -174,7 +246,12 @@ class CLIAdapter:
     def dispatch(
         self, prompt: str, *, cwd: str | None = None, timeout: int = 180
     ) -> AgentResult:
-        cmd = _build_command(self.cli_kind, prompt, self.binary)
+        # Resolve through the same search detect_clis uses: an explicit
+        # config binary is respected as-is, otherwise the bare name is
+        # resolved to an absolute path so a GUI-launched process with a
+        # minimal PATH can still exec CLIs installed outside it.
+        binary = self.binary or resolve_cli_binary(CLI_BINARIES[self.cli_kind])
+        cmd = _build_command(self.cli_kind, prompt, binary)
         started = time.perf_counter()
         proc = subprocess.run(
             cmd,
